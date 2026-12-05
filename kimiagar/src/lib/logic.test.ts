@@ -21,7 +21,7 @@ describe('Jalali dates', () => {
   it('converts known dates both ways', () => {
     expect(isoToJalali('2026-11-14')).toEqual({ jy: 1405, jm: 8, jd: 23 });
     expect(jalaliToISO(1405, 1, 1)).toBe('2026-03-21');
-    expect(jalaliToISO(1405, 7, 5)).toBe('2026-09-27');
+    expect(jalaliToISO(1405, 7, 10)).toBe('2026-10-02');
     expect(jalaliToISO(1405, 12, 31)).toBeNull(); // 1405 is not a leap year
   });
   it('week starts on Saturday', () => {

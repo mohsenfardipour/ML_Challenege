@@ -16,13 +16,13 @@ class ScoringTest {
     @Test fun twelveRowsMax100() { assertEquals(12, rows.size); assertEquals(100, Scoring.scoreDay(day(listOf(10, 10, 8, 7))).max) }
     @Test fun exampleA() { val s = Scoring.scoreDay(day(listOf(10, 10, 8, 7))); assertEquals(35, s.actions); assertEquals(65, s.commitments); assertEquals(100, s.total) }
     @Test fun exampleB() {
-        val s = Scoring.scoreDay(day(listOf(10, 10, 8, 4), mapOf(1 to CommitmentAnswer("no", n = 1, note = "غیبت"))))
+        val s = Scoring.scoreDay(day(listOf(10, 10, 8, 4), mapOf(1 to CommitmentAnswer("no", n = 1, note = "نمونهٔ آزمایشی"))))
         assertEquals(32, s.actions); assertEquals(45, s.commitments); assertEquals(77, s.total)
     }
-    @Test fun day17() = assertEquals(85, total(day(listOf(10, 10, 8, 7), mapOf(2 to CommitmentAnswer("no")))))
-    @Test fun day18() = assertEquals(67, total(day(listOf(10, 10, 5, 7), mapOf(2 to CommitmentAnswer("no"), 3 to CommitmentAnswer("no")))))
-    @Test fun day19() = assertEquals(88, total(day(listOf(10, 10, 8, 7), mapOf(8 to CommitmentAnswer("no"), 12 to CommitmentAnswer("no")))))
-    @Test fun day23() {
+    @Test fun exampleC() = assertEquals(85, total(day(listOf(10, 10, 8, 7), mapOf(2 to CommitmentAnswer("no")))))
+    @Test fun exampleF() = assertEquals(67, total(day(listOf(10, 10, 5, 7), mapOf(2 to CommitmentAnswer("no"), 3 to CommitmentAnswer("no")))))
+    @Test fun exampleD() = assertEquals(88, total(day(listOf(10, 10, 8, 7), mapOf(8 to CommitmentAnswer("no"), 12 to CommitmentAnswer("no")))))
+    @Test fun exampleE() {
         val s = Scoring.scoreDay(day(listOf(10, 10, 8, 7), mapOf(1 to CommitmentAnswer("no", n = 1), 3 to CommitmentAnswer("no"))))
         assertEquals(65, s.total); assertEquals(35, s.lost)
     }
@@ -38,7 +38,7 @@ class DatesTest {
     @Test fun known() {
         assertEquals(Jalali.JDate(1405, 8, 23), Jalali.fromIso("2026-11-14"))
         assertEquals("2026-03-21", Jalali.toIso(1405, 1, 1))
-        assertEquals("2026-09-27", Jalali.toIso(1405, 7, 5))
+        assertEquals("2026-10-02", Jalali.toIso(1405, 7, 10))
         assertNull(Jalali.toIso(1405, 12, 30))
         assertEquals("2025-03-20", Jalali.toIso(1403, 12, 30)) // 1403 is leap
     }
@@ -97,11 +97,11 @@ class LogicTest {
 class BackupTest {
     @Test fun roundTripAndWebCompat() {
         val rules = buildRules(DEFAULT_CARD_MAX, DEFAULT_COMMITMENTS)
-        val day = Day("2026-09-27", 16, "عشق و محبت", List(4) { Action(topic = "خانواده", score = 10) }, mapOf("c01" to CommitmentAnswer("no", n = 1, note = "غیبت")), rules)
+        val day = Day("2026-10-01", 3, "قصد آزمایشی", List(4) { Action(topic = "خانواده", score = 10) }, mapOf("c01" to CommitmentAnswer("no", n = 1, note = "نمونهٔ آزمایشی")), rules)
         val data = AppData(days = listOf(day))
         val back = Backup.parse(Backup.export(data))
         assertEquals(data, back.data)
-        assertTrue(Export.dayAsText(day, Settings(), emptyList()).contains("غیبت"))
+        assertTrue(Export.dayAsText(day, Settings(), emptyList()).contains("نمونهٔ آزمایشی"))
         assertTrue(Export.daysCsv(listOf(day)).startsWith("﻿"))
     }
     @Test fun rejectsForeign() {
@@ -118,6 +118,6 @@ class WebBackupCompatTest {
         assertEquals(1, b.data.starExercises.size)
         val scored = b.data.days.first { Logic.isScored(it) }
         assertEquals(77, Scoring.scoreDay(scored).total)
-        assertEquals("غیبت", scored.commitments["c01"]?.note)
+        assertEquals("نمونهٔ آزمایشی", scored.commitments["c01"]?.note)
     }
 }

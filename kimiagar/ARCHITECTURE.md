@@ -22,7 +22,7 @@
 - `data/Repo`: all data is one JSON document in private app storage, written with `AtomicFile` (crash-safe), 400 ms after the last change and always when the app goes to background. An unreadable file is never overwritten; a copy is kept.
 - `ui/`: Compose screens mirroring the paper form. Star texts are read from the shared `src/config/star.json`.
 - Tests: `./gradlew testDebugUnitTest` runs the 20 core tests plus 2 full UI flows (Robolectric).
-- Signing: `kimiagar.keystore` is one fixed key for every build, so new versions always install over old ones without losing data.
+- Signing: the key is **not in the repository**. Gradle reads `android/keystore.properties` and the `.jks` file it names; both are git-ignored and kept privately by the owner. Every version must use the same key to update the installed app. Without the files, builds fall back to that computer's debug key.
 
 ## iPhone (PWA)
 - The same web app, installable from Safari (manifest, `apple-touch-icon`, standalone mode, safe areas, 16px inputs so iOS doesn't zoom while typing).

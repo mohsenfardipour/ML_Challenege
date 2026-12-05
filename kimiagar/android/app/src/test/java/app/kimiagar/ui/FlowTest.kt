@@ -42,17 +42,17 @@ class FlowTest {
         // Plan tomorrow: review-only fields are hidden
         rule.onAllNodesWithText("برنامه‌ریزی فردا")[0].performScrollTo().performClick()
         rule.onNodeWithText("موانع و کشف: ").assertDoesNotExist()
-        rule.onNodeWithText("قصد امروز جاری کردن").performTextInput("آرامش")
+        rule.onNodeWithText("قصد امروز جاری کردن").performTextInput("قصد فردا")
         shot("2-plan-tomorrow")
-        assertEquals("آرامش", Repo.day(Dates.add(t, 1))?.intention)
+        assertEquals("قصد فردا", Repo.day(Dates.add(t, 1))?.intention)
 
-        // Review today with example B: 10,10,8,4 + row1 No (n=1, "غیبت") + others Yes = 77
+        // Review today with example B: 10,10,8,4 + row1 No (n=1, "نمونهٔ آزمایشی") + others Yes = 77
         nav(Screen.DayPage(t))
         listOf(10, 10, 8, 4).forEachIndexed { i, v -> tap("score$i-$v") }
         val defs = Repo.dayOrBlank(t).rules.defs
         assertEquals(12, defs.size)
         tap("no-${defs[0].id}")
-        rule.onNodeWithText("چه چیزی را شکستم؟").performScrollTo().performTextInput("غیبت")
+        rule.onNodeWithText("چه چیزی را شکستم؟").performScrollTo().performTextInput("نمونهٔ آزمایشی")
         defs.drop(1).forEach { tap("yes-${it.id}") }
         rule.onNodeWithText("۷۷").performScrollTo().assertExists()
         shot("3-day-review-77")
@@ -63,7 +63,7 @@ class FlowTest {
         val disk = KJson.decodeFromString(AppData.serializer(), file.readText())
         val saved = disk.days.first { it.date == t }
         assertEquals(77, Scoring.scoreDay(saved).total)
-        assertEquals("غیبت", saved.commitments[defs[0].id]?.note)
+        assertEquals("نمونهٔ آزمایشی", saved.commitments[defs[0].id]?.note)
 
         // Today dashboard shows the same total
         nav(Screen.Today)

@@ -1,0 +1,7 @@
+# Personal workbook photos and data (never publish)
+kimiagar/reference/
+kimiagar-backup-*.json
+# Signing keys and their passwords (never publish)
+*.keystore
+*.jks
+keystore.properties

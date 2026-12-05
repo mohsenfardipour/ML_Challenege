@@ -1,17 +1,9 @@
 # Kimiagar (کیمیاگر) — MVP Spec
 
-Source of truth: the photos in `reference/`. Where the brief and the photos disagree, the photos win; each case is marked **[PHOTO]**.
+Source of truth: the owner's workbook pages (kept privately, not in this repository). Where the brief and the pages disagree, the pages win; each case is marked **[PAGE]**.
 
-## 1. What the reference pages show
-
-| File | Content |
-|---|---|
-| `example_digital_day17.jpg` | Typed form (Zohreh), day 17, 1405/08/23, everything filled, total 100 |
-| `rewrite_star.jpg` | Star diagram only (no steps page) |
-| `handwritten_dayNN_plan.jpg` | Pages for days 17, 18, 19, 20, 23 and 24, filled the night before |
-| `handwritten_dayNN_done.jpg` | The same pages finished at the end of the day: days 16, 17, 18, 19, 20 and 23 |
-
-There's no separate blank form. The printed form is fully readable on every page, so it serves as the blank form. There are no pages for the 14-day experience, the 12 dimensions or the Star steps.
+## 1. What the workbook pages show
+Reviewed: one typed example page, the Star diagram, and several handwritten pages photographed both after planning (night before) and after the day was finished. There's no separate blank form; the printed form is readable on every page. There are no pages for the 14-day experience, the 12 dimensions or the Star steps.
 
 ### Fixed form elements (exact text)
 - Header: «فرم انتخاب، ایجاد و بررسی کیمیاگر: [name]», «قصد امروز جاری کردن:», «روز … از دوره ۴۵ روزه‌ام.», «تاریخ:», and a logo.
@@ -21,29 +13,28 @@ There's no separate blank form. The printed form is fully readable on every page
 - Footer: commitments table with columns «بله» and «خیر», the 12 rows exactly as in the brief, «تجربه امروز:» free text, 5 face icons, a trophy icon and «امتیاز امروز:».
 - Row 6 has no question mark: «ملاقات صبح‌گاهی داشته‌ام WOOP + تلقین». Row 1's No cell is printed as «۱۰- × …».
 
-### What the photos teach (different from or added to the brief)
-1. **[PHOTO] The comfort-zone level is chosen while planning.** On every plan page the level is already ticked, but the reflection and score are empty. So it's a plan field that I'll keep editable later. The brief calls it end-of-day.
-2. **[PHOTO] نیاز / ارزش / توانایی are filled at either time.** Days 17 and 18 fill them while planning; day 19 fills them at the end of the day. So they belong to both modes.
-3. **[PHOTO] The day number isn't calendar-based.** Day 20 is dated 7/9, day 23 is 7/19 and day 24 is 7/30. So «روز N» counts filled pages, not days since the start. The app suggests N = (last day number in the course) + 1, and I can edit it.
-4. **[PHOTO] The «موانع و کشف» field holds obstacles and discoveries together.** Sometimes it starts with «موانع:» or «مانع:». One multi-line field is right.
-5. **[PHOTO] Points lost are tallied by hand** in the margin (for example «۳۵-» on day 23). The breakdown will show actions / commitments / total and "lost out of 100".
-6. Row 1 No also gets a short note on paper (day 16: «غیبت», day 23: «غر زدم»). This matches the brief.
-7. Rows 10–11 «برای … روز متوالی» are filled on Zohreh's page (6 and 8). They're empty on the handwritten pages, so they stay optional.
-8. Topics repeat: card 1 is mostly «خانواده» for me, card 2 is «پروژه Agg», card 3 «کودک» and card 4 «معنویت». Zohreh's topics differ («تمرین», «پیگیری ایده»). I'll suggest yesterday's topic per card; nothing is auto-filled.
-9. Values and needs repeat a lot (عشق و محبت، هویت مستقل، معنویت، لذت؛ محبت، دیده شدن، تایید شدن، تفریح). That makes chips useful.
+### What the pages teach (different from or added to the brief)
+1. **[PAGE] The comfort-zone level is chosen while planning.** On plan pages it is already ticked while reflection and score are empty. So it's a plan field, editable later.
+2. **[PAGE] نیاز / ارزش / توانایی are filled at either time** (sometimes while planning, sometimes at night). So they belong to both modes.
+3. **[PAGE] The day number isn't calendar-based.** Course days skip calendar days, so «روز N» counts filled pages. The app suggests N = last day number + 1, editable.
+4. **[PAGE] «موانع و کشف» holds obstacles and discoveries together.** One multi-line field.
+5. **[PAGE] Points lost are tallied by hand** in the margin. The breakdown shows actions / commitments / total and "lost out of 100".
+6. Row 1 "No" gets a short note on paper. This matches the brief.
+7. Rows 10–11 «برای … روز متوالی» are sometimes filled, sometimes empty, so they stay optional.
+8. Card topics repeat from day to day, so the app suggests the previous day's topic per card; nothing is auto-filled.
+9. Values and needs repeat a lot, which makes quick-pick chips useful.
 
 ### Scoring checked against the paper (actions + commitments)
-| Day | Actions | Commitment answers | My calc | Paper |
+| Example | Actions | Commitment answers | Calc | Paper |
 |---|---|---|---|---|
-| 17 typed | 10+10+8+7=35 | all Yes = 65 | 100 | 100 ✓ |
-| 16 | 10+10+8+4=32 | R1 No n=1 → 45 | 77 | 77 ✓ (test B) |
-| 17 | 35 | R2 No (−10) → 50 | 85 | 85 ✓ |
-| 19 | 35 | R8 No (−2), R12 No (0) → 53 | 88 | 88 ✓ |
-| 23 | 35 | R1 No n=1, R3 No → 30 | 65 | 65 ✓ |
-| 18 | 10+10+5+7=32 | R2 No, R3 No → 35 | 67 | **62** → owner: use **67** |
-| 20 | 8?+10+8+2 | R1 No n=1 → 45 | 73? | **70** → owner: ignore outside marks |
+| A | 10+10+8+7=35 | all Yes = 65 | 100 | 100 ✓ |
+| B | 10+10+8+4=32 | R1 No n=1 → 45 | 77 | 77 ✓ |
+| C | 35 | R2 No (−10) → 50 | 85 | 85 ✓ |
+| D | 35 | R8 No (−2), R12 No (0) → 53 | 88 | 88 ✓ |
+| E | 35 | R1 No n=1, R3 No → 30 | 65 | 65 ✓ |
+| F | 10+10+5+7=32 | R2 No, R3 No → 35 | 67 | 62 on paper → owner: use **67** |
 
-Rule (fits every legible page): total = Σ card scores + Σ over rows of (Yes → yesPts, No → noPts, or noPts×n for row 1, unanswered → 0). Days 17, 19 and 23 become extra unit tests along with A and B.
+Rule (fits every legible page): total = Σ card scores + Σ over rows of (Yes → yesPts, No → noPts, or noPts×n for row 1, unanswered → 0). All examples are unit tests.
 
 ### Star diagram check
 Your reading matches the image, clockwise from the top. The arrows on the circle also run clockwise. The red labels have extra text you left out:
@@ -104,8 +95,8 @@ React 18 + TypeScript + Vite. Dexie (IndexedDB). `jalaali-js` (tiny, no dependen
 M7: Electron + electron-builder (NSIS). Building a Windows `.exe` from Linux needs Wine, so the owner runs `npm run dist:win` on Windows.
 
 ## 7. Owner decisions (approved)
-1. Day 18 counts as **67** (calculated), not 62. The reference photo is unchanged.
-2. Day 20: ignore the marks outside the cards.
+1. Example F counts as **67** (calculated), not the 62 written on paper.
+2. Marks written outside the cards are ignored for scoring.
 3. Mood: faces only, with a short tooltip.
 4. **Star Rewriting replaces row 5** (affirmation, +5/0). The daily max stays **100**. The old row is kept inactive in Settings.
 5. Star starts at the step **«جایگاه فعلی»**, then the six points clockwise from the top. Each point shows its red and black labels plus editable text fields. Questions and instructions are left **empty** in `src/config/star.json` for the owner to fill in.
@@ -113,7 +104,7 @@ M7: Electron + electron-builder (NSIS). Building a Windows `.exe` from Linux nee
 7. The owner builds the `.exe` on Windows with `npm run dist:win`.
 8. The «تجربه مشترک … با خانواده» entries are ordinary daily actions.
 9. «روز N» = last recorded page + 1, editable.
-10. Old handwritten pages are dated with year 1405 by default. The year can be edited.
+10. Older paper pages are entered with year 1405 by default; the year is editable.
 11. The 12 dimensions are confirmed. «کودک» is a **separate category** (kind `category`): you can link actions to it and it gets its own bar on the Balance screen, but it isn't a life dimension and gets no satisfaction rating.
 
 ### Points of interpretation (tell me if wrong)

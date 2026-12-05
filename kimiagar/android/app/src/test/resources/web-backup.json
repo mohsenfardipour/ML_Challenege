@@ -6,7 +6,7 @@
   "settings": [
    {
     "id": "main",
-    "name": "محسن",
+    "name": "کاربر آزمایشی",
     "courseStart": null,
     "courseLength": 45,
     "cardMax": [
@@ -199,7 +199,7 @@
      "c01": {
       "answer": "no",
       "n": 1,
-      "note": "غیبت"
+      "note": "نمونهٔ آزمایشی"
      },
      "c02": {
       "answer": "yes"
@@ -338,7 +338,7 @@
    {
     "date": "2026-11-16",
     "dayNumber": 1,
-    "intention": "آرامش",
+    "intention": "قصد فردا",
     "actions": [
      {
       "topic": "خانواده",

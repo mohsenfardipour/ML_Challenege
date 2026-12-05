@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,21 +22,27 @@ android {
     // Star Rewriting texts: single source of truth shared with the desktop app.
     sourceSets["main"].assets.srcDirs("../../src/config")
 
-    // One fixed key for every build (any PC, debug or release), so a new version always installs
-    // over the old one. Android refuses updates signed with a different key, and uninstalling would delete the data.
+    // Signing key comes from android/keystore.properties + the .jks file it names. Both are private and
+    // git-ignored. Without them, builds use the standard Android debug key of the computer building it.
+    // Use the SAME key for every version you install, otherwise Android refuses the update.
+    val keyProps = Properties().apply {
+        val f = rootProject.file("keystore.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    val hasKey = keyProps.getProperty("storeFile") != null
     signingConfigs {
-        create("kimiagar") {
-            storeFile = rootProject.file("kimiagar.keystore")
-            storePassword = "kimiagar-local"
-            keyAlias = "kimiagar"
-            keyPassword = "kimiagar-local"
+        if (hasKey) create("kimiagar") {
+            storeFile = rootProject.file(keyProps.getProperty("storeFile"))
+            storePassword = keyProps.getProperty("storePassword")
+            keyAlias = keyProps.getProperty("keyAlias")
+            keyPassword = keyProps.getProperty("keyPassword")
         }
     }
     buildTypes {
-        debug { signingConfig = signingConfigs.getByName("kimiagar") }
+        if (hasKey) getByName("debug") { signingConfig = signingConfigs.getByName("kimiagar") }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("kimiagar")
+            signingConfig = if (hasKey) signingConfigs.getByName("kimiagar") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {
