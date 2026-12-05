@@ -10,15 +10,16 @@ import { Star } from './pages/Star';
 import { Experiences } from './pages/Experiences';
 import { Balance } from './pages/Balance';
 import { Settings } from './pages/Settings';
+import { Icon } from './components/icons';
 
 const NAV = [
-  { path: 'today', label: 'امروز', icon: '☀' },
-  { path: 'history', label: 'تاریخچه', icon: '▦' },
-  { path: 'star', label: 'ستاره', icon: '✶' },
-  { path: 'experiences', label: 'تجربه', icon: '◇' },
-  { path: 'balance', label: 'تعادل', icon: '◎' },
-  { path: 'settings', label: 'تنظیمات', icon: '⚙' },
-];
+  { path: 'today', label: 'امروز' },
+  { path: 'history', label: 'تاریخچه' },
+  { path: 'star', label: 'ستاره' },
+  { path: 'experiences', label: 'تجربه' },
+  { path: 'balance', label: 'تعادل' },
+  { path: 'settings', label: 'تنظیمات' },
+] as const;
 
 export function App() {
   const route = useRoute();
@@ -44,8 +45,8 @@ export function App() {
       <main>{body}</main>
       <nav className="tabbar">
         {NAV.map((n) => (
-          <a key={n.path} href={`#/${n.path}`} className={active === n.path ? 'on' : ''}>
-            <span className="ic" aria-hidden="true">{n.icon}</span>{n.label}
+          <a key={n.path} href={`#/${n.path}`} className={active === n.path ? 'on' : ''} aria-current={active === n.path ? 'page' : undefined}>
+            <span className="ic"><Icon name={n.path} /></span>{n.label}
           </a>
         ))}
       </nav>

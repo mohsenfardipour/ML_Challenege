@@ -115,7 +115,7 @@ export function Commitments({ day, settings, prev, onChange, compact }: {
           }
           onChange(def.id, patch);
         };
-        const noLabel = def.kind === 'multiplier' ? `${num(def.noPts)} × ${a.answer === 'no' ? num(a.n ?? 1) : '…'}` : num(def.noPts);
+        const noLabel = def.kind === 'multiplier' ? `${num(def.noPts)}×${a.answer === 'no' ? num(a.n ?? 1) : '…'}` : num(def.noPts);
         return (
           <div className="cm-row" key={def.id}>
             <div className="cm-label">
