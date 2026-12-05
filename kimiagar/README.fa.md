@@ -92,7 +92,14 @@ npm test
 
 ## ۱۱. نسخهٔ آیفون (PWA)
 روی آیفون برنامه از طریق Safari نصب می‌شود و بعد مثل یک برنامهٔ معمولی از صفحهٔ اصلی باز می‌شود و **کاملاً آفلاین** کار می‌کند.
-برای نصب، برنامه باید روی یک نشانی `https` قرار بگیرد (فقط کد برنامه؛ اطلاعات شما هرگز به آنجا فرستاده نمی‌شود و فقط روی گوشی می‌ماند).
+**نشانی برنامه:** https://mohsenfardipour.github.io/ML_Challenege/
+(فقط کد برنامه آنجاست؛ اطلاعات شما هرگز به آنجا فرستاده نمی‌شود و فقط روی گوشی می‌ماند.)
+
+### راه‌اندازی یک‌باره در گیت‌هاب (فقط بار اول)
+1. به https://github.com/mohsenfardipour/ML_Challenege/settings/pages بروید و در **Source** گزینهٔ **GitHub Actions** را انتخاب کنید.
+2. به https://github.com/mohsenfardipour/ML_Challenege/settings/environments بروید ← **github-pages** ← در بخش **Deployment branches and tags** دکمهٔ **Add deployment branch or tag rule** ← بنویسید `claude/quirky-clarke-ufa7jt` ← **Add rule**.
+3. به https://github.com/mohsenfardipour/ML_Challenege/actions بروید، آخرین اجرای «Kimiagar PWA» را باز کنید و **Re-run all jobs** را بزنید. بعد از ۱–۲ دقیقه برنامه روی نشانی بالا در دسترس است.
+از این به بعد هر تغییر در کد خودکار منتشر می‌شود.
 
 ### نصب روی آیفون
 1. نشانی برنامه را در **Safari** باز کنید.
