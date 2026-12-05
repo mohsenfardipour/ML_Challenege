@@ -7,6 +7,26 @@ import { Card } from '../components/ui';
 import { todayISO } from '../lib/dates';
 import { fmtJalali, num } from '../lib/format';
 import type { StarExercise } from '../types';
+import { starAsText } from '../lib/starText';
+import { canShareText, shareText } from '../pwa';
+
+/** Copy / send buttons for an exercise's text. */
+function ExportButtons({ ex }: { ex: StarExercise }) {
+  const [copied, setCopied] = useState(false);
+  const text = () => starAsText(ex, STAR);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text()); } catch {
+      const ta = document.createElement('textarea'); ta.value = text(); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <>
+      <button className="ghost" onClick={copy}>{copied ? 'کپی شد ✓' : 'کپی متن تمرین'}</button>
+      {canShareText() && <button className="ghost" onClick={() => shareText(text())}>ارسال (تلگرام…)</button>}
+    </>
+  );
+}
 
 type Field = { id: string; label: string };
 type Point = (typeof STAR.points)[number];
@@ -88,6 +108,7 @@ function Runner({ id }: { id: string }) {
         ))}
         <div className="actions-row">
           <button onClick={markCommitment}>ثبت «بله» در تعهد ستاره برای این روز</button>
+          <ExportButtons ex={ex} />
           <button className="ghost" onClick={() => go('star')}>بازگشت به فهرست</button>
         </div>
       </div>
@@ -127,6 +148,9 @@ function Runner({ id }: { id: string }) {
         {i > 0 && <button className="ghost" onClick={() => goStep(i - 1)}>قبلی</button>}
         {i < STEPS.length - 1 ? <button onClick={() => goStep(i + 1)}>بعدی</button> : <button onClick={finish}>پایان تمرین</button>}
         <button className="ghost small" onClick={() => go('star')}>ذخیره و خروج</button>
+      </div>
+      <div className="actions-row">
+        <ExportButtons ex={ex} />
       </div>
     </div>
   );
