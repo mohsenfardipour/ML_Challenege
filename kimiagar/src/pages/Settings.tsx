@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../db';
 import { patchSettings, useAllDays, useDims, useSettings } from '../hooks';
 import { Card, IntInput, JalaliDateInput, Segmented } from '../components/ui';
-import { exportAll, restoreAll, validateBackup, type BackupFile } from '../lib/backup';
+import { exportAll, importBackup, undoLastImport, validateBackup, type BackupFile, type ImportMode } from '../lib/backup';
 import { saveFile, type SaveResult } from '../pwa';
 import { actionsCsv, commitmentsCsv, daysCsv } from '../lib/export';
 import { todayISO } from '../lib/dates';
@@ -113,17 +113,18 @@ function BackupSection() {
     await save(`kimiagar-backup-${stamp}.json`, JSON.stringify(b, null, 1), 'application/json', true);
   };
 
-  const restore = async (file: File) => {
+  const [pending, setPending] = useState<null | { b: BackupFile; counts: Record<string, number> }>(null);
+  const snapshot = useLiveQuery(() => db.snapshots.get('before-import'), []);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Bring the choice panel into view right after a file is picked (it sits below the fold on phones).
+  useEffect(() => { if (pending) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [pending]);
+
+  // Step 1: read and check the file, then let the person choose how to import it.
+  const pick = async (file: File) => {
     try {
       const b = JSON.parse(await file.text()) as BackupFile;
-      const c = validateBackup(b);
-      const ok = confirm(
-        `بازگردانی همهٔ اطلاعات فعلی را با این فایل جایگزین می‌کند.\n` +
-        `روزها: ${c.days} · تمرین ستاره: ${c.starExercises} · تجربه‌ها: ${c.experiences} · رضایت‌ها: ${c.dimRatings}\n` +
-        `تاریخ پشتیبان: ${b.exportedAt}\n\nادامه می‌دهید؟`);
-      if (!ok) return;
-      await restoreAll(b);
-      setMsg('بازگردانی انجام شد ✓');
+      setPending({ b, counts: validateBackup(b) });
+      setMsg('');
     } catch (e) {
       setMsg(`خطا: ${(e as Error).message}`);
     } finally {
@@ -131,18 +132,60 @@ function BackupSection() {
     }
   };
 
+  // Step 2: import (merge by default). A snapshot is always saved first, so it can be undone.
+  const runImport = async (mode: ImportMode) => {
+    if (!pending) return;
+    if (mode === 'replace' && !confirm('همهٔ اطلاعات این دستگاه (از جمله تنظیمات و برنامه‌ریزی‌ها) با محتوای فایل جایگزین می‌شود. مطمئن هستید؟')) return;
+    try {
+      const stats = await importBackup(pending.b, mode);
+      setPending(null);
+      setMsg(stats
+        ? `ادغام انجام شد ✓ — روز جدید: ${num(stats.daysAdded)} · روز به‌روزشده از فایل: ${num(stats.daysUpdated)} · روزِ جدیدترِ همین دستگاه که حفظ شد: ${num(stats.daysKept)} · موارد دیگر اضافه‌شده: ${num(stats.othersAdded)}. تنظیمات این دستگاه دست نخورد.`
+        : 'جایگزینی کامل انجام شد ✓');
+    } catch (e) {
+      setMsg(`خطا: ${(e as Error).message}`);
+    }
+  };
+
+  const undo = async () => {
+    if (!confirm('اطلاعات به وضعیتِ دقیقاً قبل از آخرین «وارد کردن» برگردد؟')) return;
+    setMsg((await undoLastImport()) ? 'برگردانده شد ✓ — اطلاعات مثل قبل از آخرین وارد کردن است.' : 'چیزی برای برگرداندن نیست.');
+  };
+
   return (
     <Card>
       <h2>پشتیبان و خروجی</h2>
       <p className="muted">
-        همهٔ اطلاعات فقط روی همین دستگاه است. گوشی و کامپیوتر همگام نمی‌شوند؛ برای انتقال، پشتیبان بگیرید و در دستگاه دیگر بازگردانی کنید.
+        همهٔ اطلاعات فقط روی همین دستگاه است. گوشی و کامپیوتر همگام نمی‌شوند؛ برای انتقال، پشتیبان بگیرید و در دستگاه دیگر «وارد کردن از فایل» را بزنید؛ اطلاعات دو دستگاه با هم ادغام می‌شود.
         {settings.lastBackupAt && <> آخرین پشتیبان: {new Date(settings.lastBackupAt).toLocaleDateString('fa-IR')}</>}
       </p>
       <div className="actions-row">
         <button onClick={backup}>پشتیبان‌گیری (JSON)</button>
-        <button className="ghost" onClick={() => fileRef.current?.click()}>بازگردانی از فایل…</button>
-        <input ref={fileRef} type="file" accept="application/json,.json,text/plain" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
+        <button className="ghost" onClick={() => fileRef.current?.click()}>وارد کردن از فایل…</button>
+        <input ref={fileRef} type="file" accept="application/json,.json,text/plain" hidden onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
       </div>
+      {pending && (
+        <div className="import-panel" ref={panelRef}>
+          <p>
+            <b>فایل پشتیبان آماده است.</b> روزها: {num(pending.counts.days)} · تمرین ستاره: {num(pending.counts.starExercises)} ·
+            تجربه‌ها: {num(pending.counts.experiences)} · رضایت‌ها: {num(pending.counts.dimRatings)}
+            <br /><span className="muted">ساخته‌شده در: {new Date(pending.b.exportedAt).toLocaleString('fa-IR')}</span>
+          </p>
+          <button onClick={() => runImport('merge')}>ادغام با اطلاعات این دستگاه (پیشنهادی)</button>
+          <p className="muted small-note">
+            چیزی پاک نمی‌شود. از هر روز، نسخه‌ای که آخرین بار ویرایش شده می‌ماند؛ تنظیمات و برنامه‌ریزی‌های این دستگاه حفظ می‌شوند و فقط موارد تازهٔ فایل اضافه می‌شوند.
+          </p>
+          <div className="actions-row">
+            <button className="ghost small" onClick={() => runImport('replace')}>جایگزینی کامل با فایل</button>
+            <button className="ghost small" onClick={() => setPending(null)}>انصراف</button>
+          </div>
+        </div>
+      )}
+      {snapshot && !pending && (
+        <p className="muted small-note">
+          آخرین وارد کردن: {new Date(snapshot.at).toLocaleString('fa-IR')} — <button className="ghost small" onClick={undo}>برگرداندن آخرین وارد کردن</button>
+        </p>
+      )}
       <div className="actions-row">
         <button className="ghost small" onClick={() => save(`kimiagar-days-${stamp}.csv`, daysCsv(days), 'text/csv')}>CSV روزها</button>
         <button className="ghost small" onClick={() => save(`kimiagar-actions-${stamp}.csv`, actionsCsv(days, dims), 'text/csv')}>CSV اقدام‌ها</button>

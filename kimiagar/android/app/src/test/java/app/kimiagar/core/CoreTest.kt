@@ -121,3 +121,35 @@ class WebBackupCompatTest {
         assertEquals("نمونهٔ آزمایشی", scored.commitments["c01"]?.note)
     }
 }
+
+class MergeTest {
+    private val rules = buildRules(DEFAULT_CARD_MAX, DEFAULT_COMMITMENTS)
+    private fun d(date: String, intention: String, at: Long) = Day(date, intention = intention, rules = rules, updatedAt = at)
+
+    /** The reported bug, other direction: importing a file must not wipe this device's settings or plans. */
+    @Test fun keepsLocalSettingsAndNewerDays() {
+        val local = AppData(
+            settings = listOf(Settings(name = "تنظیم من", cardMax = listOf(10, 10, 8, 6))),
+            days = listOf(d("2026-12-04", "اینجا جدیدتر", 5000), d("2026-12-06", "برنامهٔ فردا", 6000)),
+        )
+        val file = AppData(
+            settings = listOf(Settings()),
+            days = listOf(d("2026-12-03", "فایل ۱", 1000), d("2026-12-04", "فایل قدیمی‌تر", 2000)),
+            starExercises = listOf(StarExercise("s", "2026-12-03", status = "done", current = 7)),
+        )
+        val (m, stats) = Merge.merge(local, file)
+        assertEquals("تنظیم من", m.s.name)
+        assertEquals(listOf(10, 10, 8, 6), m.s.cardMax)
+        assertEquals(listOf("2026-12-03", "2026-12-04", "2026-12-06"), m.days.map { it.date })
+        assertEquals("اینجا جدیدتر", m.days.first { it.date == "2026-12-04" }.intention)
+        assertEquals("برنامهٔ فردا", m.days.first { it.date == "2026-12-06" }.intention)
+        assertEquals(MergeStats(daysAdded = 1, daysUpdated = 0, daysKept = 1, othersAdded = 1), stats)
+        assertEquals(m, Merge.merge(m, file).first) // importing twice changes nothing
+    }
+
+    @Test fun newerFileVersionWins() {
+        val (m, stats) = Merge.merge(AppData(days = listOf(d("2026-12-04", "قدیمی", 1))), AppData(days = listOf(d("2026-12-04", "جدید", 2))))
+        assertEquals("جدید", m.days.single().intention)
+        assertEquals(1, stats.daysUpdated)
+    }
+}

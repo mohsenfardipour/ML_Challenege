@@ -1,4 +1,5 @@
 import { db, TABLES } from '../db';
+import { mergeData, type AppData, type MergeStats } from './merge';
 
 export const BACKUP_SCHEMA = 1;
 
@@ -32,15 +33,63 @@ export function validateBackup(obj: unknown): Record<string, number> {
   return counts;
 }
 
-/** Replace ALL data with the backup, atomically (all or nothing). */
-export async function restoreAll(b: BackupFile): Promise<void> {
+async function readAll(): Promise<AppData> {
+  const data = {} as Record<string, unknown[]>;
+  for (const t of TABLES) data[t] = await db.table(t).toArray();
+  return data as unknown as AppData;
+}
+
+async function writeAll(data: Record<string, unknown[]>) {
+  for (const t of TABLES) {
+    await db.table(t).clear();
+    await db.table(t).bulkPut((data[t] ?? []) as any[]);
+  }
+}
+
+export type ImportMode = 'merge' | 'replace';
+
+/**
+ * Import a backup. 'merge' (default) keeps everything on this device and adds/updates from the file
+ * (newest version of each day wins; this device's settings are kept). 'replace' makes this device an exact
+ * copy of the file. Either way a snapshot of the current data is saved first, so the import can be undone.
+ * All in one transaction: it either fully succeeds or changes nothing.
+ */
+export async function importBackup(b: BackupFile, mode: ImportMode = 'merge'): Promise<MergeStats | null> {
   validateBackup(b);
-  await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
-    for (const t of TABLES) {
-      await db.table(t).clear();
-      await db.table(t).bulkPut(b.data[t] as any[]);
+  let stats: MergeStats | null = null;
+  await db.transaction('rw', [...TABLES.map((t) => db.table(t)), db.snapshots], async () => {
+    const current = await readAll();
+    await db.snapshots.put({ id: 'before-import', at: Date.now(), data: current as unknown as Record<string, unknown[]> });
+    if (mode === 'replace') {
+      await writeAll(b.data);
+    } else {
+      const m = mergeData(current, b.data as unknown as AppData);
+      stats = m.stats;
+      await writeAll(m.data as unknown as Record<string, unknown[]>);
     }
   });
+  return stats;
+}
+
+/** Kept for compatibility: full replace. */
+export const restoreAll = (b: BackupFile) => importBackup(b, 'replace').then(() => undefined);
+
+/** When the last import happened (null if there's nothing to undo). */
+export async function lastImportAt(): Promise<number | null> {
+  return (await db.snapshots.get('before-import'))?.at ?? null;
+}
+
+/** Put back exactly what was on this device right before the last import. */
+export async function undoLastImport(): Promise<boolean> {
+  let done = false;
+  await db.transaction('rw', [...TABLES.map((t) => db.table(t)), db.snapshots], async () => {
+    const snap = await db.snapshots.get('before-import');
+    if (!snap) return;
+    await writeAll(snap.data);
+    await db.snapshots.delete('before-import');
+    done = true;
+  });
+  return done;
 }
 
 export function downloadFile(name: string, content: string, mime: string) {

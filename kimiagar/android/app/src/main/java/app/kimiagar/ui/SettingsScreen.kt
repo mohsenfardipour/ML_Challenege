@@ -56,6 +56,8 @@ private fun BackupSection() {
     val data by Repo.data.collectAsState()
     var msg by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<BackupFile?>(null) }
+    var confirmReplace by remember { mutableStateOf(false) }
+    var lastImport by remember { mutableStateOf(Repo.lastImportAt()) }
     val stamp = today()
 
     fun write(uri: Uri?, text: String, ok: String) {
@@ -83,7 +85,7 @@ private fun BackupSection() {
         data.s.lastBackupAt?.let { Muted("آخرین پشتیبان: " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(it))) }
         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PrimaryButton("پشتیبان‌گیری (JSON)") { backupL.launch("kimiagar-backup-$stamp.json") }
-            GhostButton("بازگردانی از فایل…") { restoreL.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }
+            GhostButton("وارد کردن از فایل…") { restoreL.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) }
         }
         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             GhostButton("CSV روزها") { daysL.launch("kimiagar-days-$stamp.csv") }
@@ -91,16 +93,40 @@ private fun BackupSection() {
             GhostButton("CSV تعهدات") { comL.launch("kimiagar-commitments-$stamp.csv") }
         }
         msg?.let { Banner(it) }
+        lastImport?.let { at ->
+            Muted("آخرین وارد کردن: " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(at)))
+            TextButton({ msg = if (Repo.undoLastImport()) "برگردانده شد ✓ — اطلاعات مثل قبل از آخرین وارد کردن است." else "چیزی برای برگرداندن نیست."; lastImport = Repo.lastImportAt() }) {
+                Text("برگرداندن آخرین وارد کردن")
+            }
+        }
     }
-    pending?.let { b ->
+    if (confirmReplace) pending?.let { b ->
+        AlertDialog(
+            onDismissRequest = { confirmReplace = false },
+            title = { Text("جایگزینی کامل") },
+            text = { Text("همهٔ اطلاعات این گوشی (از جمله تنظیمات و برنامه‌ریزی‌ها) با محتوای فایل جایگزین می‌شود. مطمئن هستید؟") },
+            confirmButton = { TextButton({ Repo.importBackup(b.data, merge = false); pending = null; confirmReplace = false; lastImport = Repo.lastImportAt(); msg = "جایگزینی کامل انجام شد ✓" }) { Text("بله، جایگزین کن", color = K.bad) } },
+            dismissButton = { TextButton({ confirmReplace = false }) { Text("انصراف") } },
+        )
+    }
+    if (!confirmReplace) pending?.let { b ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            title = { Text("بازگردانی پشتیبان") },
+            title = { Text("وارد کردن پشتیبان") },
             text = {
-                Text("همهٔ اطلاعات فعلی با این فایل جایگزین می‌شود.\nروزها: ${Fmt.num(b.data.days.size)} · تمرین ستاره: ${Fmt.num(b.data.starExercises.size)} · تجربه‌ها: ${Fmt.num(b.data.experiences.size)} · رضایت‌ها: ${Fmt.num(b.data.dimRatings.size)}\nتاریخ پشتیبان: ${b.exportedAt}\n\nادامه می‌دهید؟")
+                Text("ادغام: چیزی پاک نمی‌شود؛ از هر روز نسخهٔ آخرین ویرایش می‌ماند و تنظیمات و برنامه‌ریزی‌های این گوشی حفظ می‌شوند.\nروزها: ${Fmt.num(b.data.days.size)} · تمرین ستاره: ${Fmt.num(b.data.starExercises.size)} · تجربه‌ها: ${Fmt.num(b.data.experiences.size)} · رضایت‌ها: ${Fmt.num(b.data.dimRatings.size)}\nتاریخ پشتیبان: ${b.exportedAt}")
             },
-            confirmButton = { TextButton({ Repo.replaceAll(b.data); pending = null; msg = "بازگردانی انجام شد ✓" }) { Text("بله، بازگردانی") } },
-            dismissButton = { TextButton({ pending = null }) { Text("انصراف") } },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    PrimaryButton("ادغام با اطلاعات این گوشی (پیشنهادی)") {
+                        val st = Repo.importBackup(b.data, merge = true)!!
+                        pending = null; lastImport = Repo.lastImportAt()
+                        msg = "ادغام انجام شد ✓ — روز جدید: ${Fmt.num(st.daysAdded)} · روز به‌روزشده از فایل: ${Fmt.num(st.daysUpdated)} · روزِ جدیدترِ همین گوشی که حفظ شد: ${Fmt.num(st.daysKept)} · موارد دیگر: ${Fmt.num(st.othersAdded)}. تنظیمات این گوشی دست نخورد."
+                    }
+                    TextButton({ confirmReplace = true }) { Text("جایگزینی کامل با فایل", color = K.bad) }
+                    TextButton({ pending = null }) { Text("انصراف") }
+                }
+            },
         )
     }
 }

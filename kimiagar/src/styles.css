@@ -315,3 +315,8 @@ button.small { min-height: 34px; padding: .2rem .7rem; font-size: .85rem; border
   .card, .action-card { padding: .8rem .85rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* import choice panel */
+.import-panel { border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 14px; padding: .8rem .9rem; margin: .6rem 0; }
+.import-panel > button { width: 100%; }
+.small-note { font-size: .82rem; margin: .4rem 0; }

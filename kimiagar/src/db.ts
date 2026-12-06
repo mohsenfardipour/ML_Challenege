@@ -13,6 +13,8 @@ export class KimiagarDB extends Dexie {
   experiences!: Table<Experience, string>;
   dimensions!: Table<Dimension, string>;
   dimRatings!: Table<DimRating, string>;
+  /** Safety copy of all data taken right before an import (for "undo"). Not part of backups. */
+  snapshots!: Table<{ id: string; at: number; data: Record<string, unknown[]> }, string>;
 
   constructor(name = 'kimiagar') {
     super(name);
@@ -25,6 +27,8 @@ export class KimiagarDB extends Dexie {
       dimensions: 'id, order',
       dimRatings: 'id, dimensionId, date',
     });
+    // v2: adds the snapshots table. Existing data is untouched by the upgrade.
+    this.version(2).stores({ snapshots: 'id' });
     this.on('populate', (tx) => {
       tx.table('settings').add(DEFAULT_SETTINGS);
       tx.table('commitmentDefs').bulkAdd(DEFAULT_COMMITMENTS);

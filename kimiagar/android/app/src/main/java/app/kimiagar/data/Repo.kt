@@ -16,6 +16,7 @@ import java.util.UUID
  */
 object Repo {
     private lateinit var file: AtomicFile
+    private lateinit var snapshotFile: AtomicFile
     private val _data = MutableStateFlow(AppData())
     val data: StateFlow<AppData> get() = _data
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -28,6 +29,7 @@ object Repo {
         if (::file.isInitialized && file.baseFile.parentFile == ctx.filesDir) return
         loadError = null
         file = AtomicFile(File(ctx.filesDir, "kimiagar.json"))
+        snapshotFile = AtomicFile(File(ctx.filesDir, "kimiagar-before-import.json"))
         _data.value = try {
             if (file.baseFile.exists()) KJson.decodeFromString(AppData.serializer(), String(file.readFully(), Charsets.UTF_8)) else AppData()
         } catch (e: Exception) {
@@ -53,6 +55,33 @@ object Repo {
     }
 
     fun replaceAll(d: AppData) { update { d }; saveJob?.cancel(); flush() }
+
+    private fun writeTo(f: AtomicFile, d: AppData) {
+        val out = f.startWrite()
+        try { out.write(KJson.encodeToString(AppData.serializer(), d).toByteArray(Charsets.UTF_8)); f.finishWrite(out) } catch (e: Exception) { f.failWrite(out); throw e }
+    }
+
+    /**
+     * Import a backup. merge=true (default) keeps everything on this device (settings, plans) and adds/updates from
+     * the file, newest version of each day winning. merge=false replaces everything. A copy of the current data is
+     * saved first so the import can be undone. Returns merge statistics (null for replace).
+     */
+    fun importBackup(incoming: AppData, merge: Boolean = true): MergeStats? = synchronized(lock) {
+        writeTo(snapshotFile, _data.value)
+        val (next, stats) = if (merge) Merge.merge(_data.value, incoming) else incoming to null
+        replaceAll(next)
+        stats
+    }
+
+    fun lastImportAt(): Long? = if (::snapshotFile.isInitialized && snapshotFile.baseFile.exists()) snapshotFile.baseFile.lastModified() else null
+
+    fun undoLastImport(): Boolean {
+        if (lastImportAt() == null) return false
+        val prev = KJson.decodeFromString(AppData.serializer(), String(snapshotFile.readFully(), Charsets.UTF_8))
+        replaceAll(prev)
+        snapshotFile.delete()
+        return true
+    }
 
     fun uid(): String = UUID.randomUUID().toString()
 
