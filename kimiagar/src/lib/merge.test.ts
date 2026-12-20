@@ -54,7 +54,7 @@ describe('import from another device (merge)', () => {
   });
 
   it('takes the file\'s version of a day when it was edited more recently', async () => {
-    androidBackup.data.days[1] = { ...(androidBackup.data.days[1] as Day), intention: 'اندروید جدیدتر', updatedAt: 9000 };
+    androidBackup.data.days![1] = { ...(androidBackup.data.days![1] as Day), intention: 'اندروید جدیدتر', updatedAt: 9000 };
     const stats = await importBackup(androidBackup, 'merge');
     expect((await db.days.get('2026-12-04'))?.intention).toBe('اندروید جدیدتر');
     expect(stats?.daysUpdated).toBe(1);
@@ -96,7 +96,7 @@ describe('mergeData rules', () => {
   });
 });
 
-describe('database upgrade v1 -> v2 (installed PWA after this update)', () => {
+describe('database upgrade v1 -> latest (installed PWA after an update)', () => {
   it('keeps all existing data', async () => {
     const { default: Dexie } = await import('dexie');
     const { KimiagarDB } = await import('../db');
@@ -112,7 +112,8 @@ describe('database upgrade v1 -> v2 (installed PWA after this update)', () => {
 
     const upgraded = new KimiagarDB('upgrade-test');
     await upgraded.open();
-    expect(upgraded.verno).toBe(2);
+    expect(upgraded.verno).toBe(3);
+    expect((await upgraded.finPrices.toArray()).length).toBeGreaterThan(0); // finance price table added
     expect((await upgraded.settings.get('main'))?.name).toBe('قبل از ارتقا');
     expect((await upgraded.days.get('2026-12-05'))?.intention).toBe('روز قبلی');
     expect(await upgraded.snapshots.count()).toBe(0);

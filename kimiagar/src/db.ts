@@ -4,6 +4,8 @@ import { DEFAULT_COMMITMENTS, DEFAULT_DIMENSIONS, DEFAULT_SETTINGS, emptyAction 
 import { buildRules } from './lib/rules';
 import { suggestDayNumber } from './lib/logic';
 import type { ISODate } from './lib/dates';
+import type { FinAsset, FinPrice, Installment, Loan, NetWorthSnapshot } from './finance/types';
+import { DEFAULT_PRICES } from './finance/types';
 
 export class KimiagarDB extends Dexie {
   settings!: Table<Settings, string>;
@@ -15,6 +17,12 @@ export class KimiagarDB extends Dexie {
   dimRatings!: Table<DimRating, string>;
   /** Safety copy of all data taken right before an import (for "undo"). Not part of backups. */
   snapshots!: Table<{ id: string; at: number; data: Record<string, unknown[]> }, string>;
+  // Personal finance module (v3)
+  finAssets!: Table<FinAsset, string>;
+  finPrices!: Table<FinPrice, string>;
+  finLoans!: Table<Loan, string>;
+  finInstallments!: Table<Installment, string>;
+  finSnapshots!: Table<NetWorthSnapshot, string>;
 
   constructor(name = 'kimiagar') {
     super(name);
@@ -29,17 +37,33 @@ export class KimiagarDB extends Dexie {
     });
     // v2: adds the snapshots table. Existing data is untouched by the upgrade.
     this.version(2).stores({ snapshots: 'id' });
+    // v3: personal finance tables. Existing data is untouched; the price table gets its default rows.
+    this.version(3).stores({
+      finAssets: 'id, group',
+      finPrices: 'key',
+      finLoans: 'id',
+      finInstallments: 'id, loanId, dueISO',
+      finSnapshots: 'id, monthJalali',
+    }).upgrade((tx) => tx.table('finPrices').bulkPut(DEFAULT_PRICES));
     this.on('populate', (tx) => {
       tx.table('settings').add(DEFAULT_SETTINGS);
       tx.table('commitmentDefs').bulkAdd(DEFAULT_COMMITMENTS);
       tx.table('dimensions').bulkAdd(DEFAULT_DIMENSIONS);
+      tx.table('finPrices').bulkAdd(DEFAULT_PRICES);
     });
   }
 }
 
 export const db = new KimiagarDB();
 
-export const TABLES = ['settings', 'commitmentDefs', 'days', 'starExercises', 'experiences', 'dimensions', 'dimRatings'] as const;
+export const CORE_TABLES = ['settings', 'commitmentDefs', 'days', 'starExercises', 'experiences', 'dimensions', 'dimRatings'] as const;
+export const FIN_TABLES = ['finAssets', 'finPrices', 'finLoans', 'finInstallments', 'finSnapshots'] as const;
+/** Everything that goes into a backup file. */
+export const TABLES = [...CORE_TABLES, ...FIN_TABLES] as const;
+/** Primary key of each finance table (for merging). */
+export const FIN_KEYS: Record<(typeof FIN_TABLES)[number], string> = {
+  finAssets: 'id', finPrices: 'key', finLoans: 'id', finInstallments: 'id', finSnapshots: 'id',
+};
 
 export function uid(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto

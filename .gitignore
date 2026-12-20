@@ -5,3 +5,11 @@ kimiagar-backup-*.json
 *.keystore
 *.jks
 keystore.properties
+# Personal finance data (never publish): private seed, bank statements, Telegram worker secrets
+*finance-seed*.json
+samples/
+kimiagar/samples/
+kimiagar/seed/
+.env
+.env.*
+.dev.vars

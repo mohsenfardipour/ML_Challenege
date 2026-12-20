@@ -37,6 +37,8 @@ describe('backup round-trip', () => {
 
   it('rejects foreign or broken files', () => {
     expect(() => validateBackup({ hello: 1 })).toThrow();
-    expect(() => validateBackup({ app: 'kimiagar', schema: 1, data: { days: [] } })).toThrow();
+    expect(() => validateBackup({ app: 'kimiagar', schema: 1, data: {} })).toThrow();          // nothing usable
+    expect(() => validateBackup({ app: 'kimiagar', schema: 1, data: { days: 'x' } })).toThrow(); // broken section
+    expect(validateBackup({ app: 'kimiagar', schema: 1, data: { finAssets: [] } }).finAssets).toBe(0); // partial file is fine
   });
 });

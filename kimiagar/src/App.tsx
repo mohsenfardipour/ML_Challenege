@@ -7,19 +7,20 @@ import { Today } from './pages/Today';
 import { DayPage } from './pages/DayPage';
 import { History } from './pages/History';
 import { Star } from './pages/Star';
-import { Experiences } from './pages/Experiences';
-import { Balance } from './pages/Balance';
 import { Settings } from './pages/Settings';
-import { Icon } from './components/icons';
+import { Growth, lastGrowthTab } from './pages/Growth';
+import { Finance } from './pages/finance/Finance';
+import { Icon, type IconName } from './components/icons';
 
-const NAV = [
-  { path: 'today', label: 'امروز' },
-  { path: 'history', label: 'تاریخچه' },
-  { path: 'star', label: 'ستاره' },
-  { path: 'experiences', label: 'تجربه' },
-  { path: 'balance', label: 'تعادل' },
-  { path: 'settings', label: 'تنظیمات' },
-] as const;
+// Bottom menu (right to left): Planning · History · Growth (Star/Experience/Balance) · Finance · Settings
+const NAV: { path: string; label: string; icon: IconName }[] = [
+  { path: 'today', label: 'برنامه‌ریزی', icon: 'plan' },
+  { path: 'history', label: 'تاریخچه', icon: 'history' },
+  { path: 'growth', label: 'رشد', icon: 'growth' },
+  { path: 'finance', label: 'مالی', icon: 'finance' },
+  { path: 'settings', label: 'تنظیمات', icon: 'settings' },
+];
+const GROWTH_PAGES = ['growth', 'star', 'experiences', 'balance'];
 
 export function App() {
   const route = useRoute();
@@ -32,13 +33,15 @@ export function App() {
   switch (page) {
     case 'day': body = <DayPage key={`${arg}-${arg2 ?? ''}`} date={arg ?? todayISO()} initialMode={arg2 === 'plan' ? 'plan' : undefined} />; break;
     case 'history': body = <History />; break;
-    case 'star': body = <Star id={arg} />; break;
-    case 'experiences': body = <Experiences />; break;
-    case 'balance': body = <Balance />; break;
+    case 'star': body = arg ? <Star id={arg} /> : <Growth tab="star" />; break;   // #/star/<id> = an open exercise
+    case 'experiences': body = <Growth tab="experiences" />; break;
+    case 'balance': body = <Growth tab="balance" />; break;
+    case 'growth': body = <Growth tab={lastGrowthTab()} />; break;
+    case 'finance': body = <Finance view={arg} />; break;
     case 'settings': body = <Settings />; break;
     default: body = <Today />;
   }
-  const active = page === 'day' ? 'today' : page ?? 'today';
+  const active = page === 'day' ? 'today' : GROWTH_PAGES.includes(page ?? '') ? 'growth' : page ?? 'today';
 
   return (
     <div className="app">
@@ -46,7 +49,7 @@ export function App() {
       <nav className="tabbar">
         {NAV.map((n) => (
           <a key={n.path} href={`#/${n.path}`} className={active === n.path ? 'on' : ''} aria-current={active === n.path ? 'page' : undefined}>
-            <span className="ic"><Icon name={n.path} /></span>{n.label}
+            <span className="ic"><Icon name={n.icon} /></span>{n.label}
           </a>
         ))}
       </nav>

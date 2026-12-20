@@ -29,3 +29,9 @@
 - `sw.js` is generated at build time (`vite.config.ts`) with the full list of built files. Everything is cached on install, so after one online visit the app works fully offline. A new build changes the cache name, which updates the app and removes the old cache.
 - On iOS, files (backup/CSV) go through the share sheet (`navigator.share` with files: Save to Files / Telegram), because downloads are unreliable in home-screen apps. If iOS drops the tap permission while the file is being prepared, a second "ذخیره / ارسال فایل" button appears.
 - Needs any static `https` host serving `kimiagar/dist`.
+
+## Personal finance module (`src/finance/`, `src/pages/finance/`)
+- Same local-first model: Dexie v3 adds `finAssets`, `finPrices`, `finLoans`, `finInstallments`, `finSnapshots`. All amounts are **toman**. Dates are ISO and shown as Jalali.
+- `finance/calc.ts` holds the pure maths: asset value (manual, or quantity × shared price × factor such as 18/24 for gold), loan debt (known remaining, else principal marked «تخمینی»), net worth, upcoming/overdue installments, and paying an installment (which keeps `remaining`/`paidCount` in step). Tested with synthetic numbers only.
+- Backups include the finance tables. Import merges them per record (the most recently edited version wins). A table **missing** from a file is never touched, so files from the Android app, older backups and finance-only files are all safe. Undo covers finance too.
+- **Privacy:** real financial data never enters the repository or the published site. The owner's seed file is generated privately and imported on the device. `.gitignore` blocks seed files, bank statement samples and Telegram worker secrets.

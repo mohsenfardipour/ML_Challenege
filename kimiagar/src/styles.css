@@ -320,3 +320,68 @@ button.small { min-height: 34px; padding: .2rem .7rem; font-size: .85rem; border
 .import-panel { border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 14px; padding: .8rem .9rem; margin: .6rem 0; }
 .import-panel > button { width: 100%; }
 .small-note { font-size: .82rem; margin: .4rem 0; }
+
+/* ---------- growth tabs ---------- */
+.growth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin: .6rem 0 .2rem; background: var(--line-soft); padding: 4px; border-radius: 14px; gap: 4px; }
+.growth-tabs button { border: 0; background: transparent; min-height: 40px; }
+.growth-tabs button.on { background: var(--card); color: var(--accent); box-shadow: var(--shadow); }
+
+/* ---------- finance ---------- */
+.chip-nav { display: flex; gap: .4rem; overflow-x: auto; padding: .1rem 0 .4rem; margin: 0 -2px; scrollbar-width: none; }
+.chip-nav::-webkit-scrollbar { display: none; }
+.chip-nav button { flex: none; min-height: 36px; border-radius: 999px; background: var(--field); color: var(--ink); border: 1px solid var(--line); padding: .1rem .95rem; font-weight: 500; }
+.chip-nav button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.toman { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.toman small { color: var(--muted); font-size: .72em; font-weight: 400; }
+.networth .nw-label { color: var(--muted); font-size: .9rem; }
+.networth .nw-value { font-size: 1.9rem; font-weight: 700; line-height: 1.4; }
+.nw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .5rem; }
+.nw-grid div { display: flex; flex-direction: column; background: var(--raised); border-radius: 12px; padding: .45rem .6rem; }
+.nw-grid span { font-size: .78rem; }
+.nw-grid b { font-size: .95rem; white-space: nowrap; }
+.big-num { font-size: 1.35rem; font-weight: 700; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.inst-list, .asset-list, .price-list, .group-list, .inst-table { list-style: none; padding: 0; margin: 0; }
+.inst-list li button { white-space: nowrap; flex: none; }
+.inst-list li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--line-soft); }
+.inst-list li:last-child { border-bottom: 0; }
+.inst-list li.overdue .il-days, .loan-next.overdue { color: var(--bad); font-weight: 700; }
+.inst-list li.overdue { background: var(--bad-soft); margin: 0 -.6rem; padding: .6rem; border-radius: 10px; }
+.il-sub { font-size: .86rem; }
+.il-warn { color: var(--bad); font-size: .8rem; margin: .2rem 0 0; }
+.group-list li { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: .5rem; align-items: center; padding: .3rem 0; font-size: .9rem; }
+.gl-bar, .lp-bar { height: 8px; background: var(--line-soft); border-radius: 99px; overflow: hidden; display: block; }
+.gl-bar i, .lp-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.asset-list li { border-bottom: 1px solid var(--line-soft); }
+.asset-list li:last-child { border-bottom: 0; }
+.asset-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; background: transparent; color: var(--ink); border: 0; padding: .55rem 0; text-align: right; font-weight: 400; min-height: 52px; }
+.ar-name { display: flex; flex-direction: column; min-width: 0; }
+.ar-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.price-list li { display: grid; grid-template-columns: 1fr 9.5rem auto; gap: .5rem; align-items: center; padding: .35rem 0; }
+.price-list small.stale { color: var(--bad); }
+input.money { text-align: left; width: 100%; font-variant-numeric: tabular-nums; }
+input.money.bad { border-color: var(--bad); background: var(--bad-soft); }
+.fin-form { border-top: 1px dashed var(--line); margin-top: .6rem; padding-top: .4rem; }
+.form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.seg.mode { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: .4rem 0; }
+.seg.mode button { font-size: .85rem; }
+button.danger { color: var(--bad); border-color: var(--bad); }
+.loan h2 { margin: 0; }
+.loan.overdue { border-color: var(--bad); }
+.loan-debt { text-align: left; display: flex; flex-direction: column; align-items: flex-end; font-weight: 700; }
+.badge { background: var(--warn-soft); color: var(--ink); border-radius: 99px; font-size: .72rem; padding: 0 .55rem; font-weight: 500; }
+.loan-progress { display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: center; margin: .5rem 0 .2rem; font-size: .82rem; }
+.loan-next { margin: .35rem 0; font-size: .9rem; }
+.inst-table li { display: grid; grid-template-columns: 6.5rem 6rem 1fr; gap: .4rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--line-soft); font-size: .88rem; }
+.inst-table li small { grid-column: 1 / -1; }
+.inst-table li.paid { color: var(--muted); }
+.inst-table li.paid .toman { text-decoration: line-through; }
+.inst-table li.overdue { color: var(--bad); }
+.steps { padding-inline-start: 1.2rem; }
+@media (max-width: 560px) {
+  .form-2 { grid-template-columns: 1fr; gap: 0; }
+  .price-list li { grid-template-columns: 1fr 8.5rem; }
+  .price-list li small { grid-column: 1 / -1; }
+  .networth .nw-value { font-size: 1.6rem; }
+  .group-list li { grid-template-columns: 6.5rem 1fr auto; }
+}
