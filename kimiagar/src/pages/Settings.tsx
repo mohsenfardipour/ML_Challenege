@@ -170,8 +170,8 @@ function BackupSection() {
           <p>
             <b>فایل پشتیبان آماده است.</b> روزها: {num(pending.counts.days)} · تمرین ستاره: {num(pending.counts.starExercises)} ·
             تجربه‌ها: {num(pending.counts.experiences)} · رضایت‌ها: {num(pending.counts.dimRatings)}
-            {(pending.counts.finAssets + pending.counts.finLoans + pending.counts.finInstallments) > 0 && (
-              <><br />مالی — دارایی: {num(pending.counts.finAssets)} · وام: {num(pending.counts.finLoans)} · قسط: {num(pending.counts.finInstallments)}</>
+            {(pending.counts.finAssets + pending.counts.finLoans + pending.counts.finInstallments + pending.counts.finTransactions) > 0 && (
+              <><br />مالی — دارایی: {num(pending.counts.finAssets)} · وام: {num(pending.counts.finLoans)} · قسط: {num(pending.counts.finInstallments)}{pending.counts.finTransactions > 0 && <> · تراکنش: {num(pending.counts.finTransactions)}</>}</>
             )}
             <br /><span className="muted">ساخته‌شده در: {new Date(pending.b.exportedAt).toLocaleString('fa-IR')}</span>
           </p>
