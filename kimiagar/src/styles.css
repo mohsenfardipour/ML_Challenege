@@ -423,3 +423,9 @@ button.danger { color: var(--bad); border-color: var(--bad); }
 @media (max-width: 560px) {
   .tx-filters { grid-template-columns: 1fr; }
 }
+
+/* new-version bar */
+.update-bar { position: sticky; top: env(safe-area-inset-top); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: .5rem .8rem; margin: .5rem 0; font-size: .9rem; }
+.update-bar button { background: var(--accent-ink); color: var(--accent); border-color: var(--accent-ink); }
+.app-version { text-align: center; direction: ltr; margin: 1.2rem 0; }

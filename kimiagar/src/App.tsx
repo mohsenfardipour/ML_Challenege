@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { UPDATE_EVENT } from './pwa';
 import { useRoute, useSettings } from './hooks';
 import { setDigitMode } from './lib/format';
 import { requestPersistence } from './db';
@@ -27,6 +28,12 @@ export function App() {
   const settings = useSettings();
   setDigitMode(settings.digits); // before children render
   useEffect(() => { void requestPersistence(); }, []);
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => {
+    const on = () => setUpdateReady(true);
+    window.addEventListener(UPDATE_EVENT, on);
+    return () => window.removeEventListener(UPDATE_EVENT, on);
+  }, []);
 
   const [page, arg, arg2] = route;
   let body;
@@ -45,6 +52,12 @@ export function App() {
 
   return (
     <div className="app">
+      {updateReady && (
+        <div className="update-bar" role="status">
+          نسخهٔ جدید برنامه آماده است.
+          <button className="small" onClick={() => location.reload()}>به‌روزرسانی</button>
+        </div>
+      )}
       <main>{body}</main>
       <nav className="tabbar">
         {NAV.map((n) => (

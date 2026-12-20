@@ -7,13 +7,30 @@ export const isIOS = () =>
 export const isStandalone = () =>
   (navigator as any).standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true;
 
-/** Register the offline cache. Only on real web hosting (https / localhost), never in Electron or dev. */
+/** Fired on window when a newer version of the app has been downloaded and is ready (reload to use it). */
+export const UPDATE_EVENT = 'kimiagar-update-ready';
+
+/**
+ * Register the offline cache. Only on real web hosting (https / localhost), never in Electron or dev.
+ * Checks for a new version on start and every time the app comes back to the foreground; when one has been
+ * installed, fires UPDATE_EVENT so the app can offer «نسخهٔ جدید آماده است».
+ */
 export function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
   const ok = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (!ok) return;
+  let current = navigator.serviceWorker.controller;
+  // A newer service worker replaced the one serving this page → the files on screen are the old version.
+  // (The very first install, from no worker to one, is not an update.)
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (current) window.dispatchEvent(new Event(UPDATE_EVENT));
+    current = navigator.serviceWorker.controller;
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { /* app still works online */ });
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+      const check = () => reg.update().catch(() => { /* offline: fine */ });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    }).catch(() => { /* app still works online */ });
   });
 }
 

@@ -117,8 +117,10 @@ function BackupSection() {
   const [pending, setPending] = useState<null | { b: BackupFile; counts: Record<string, number> }>(null);
   const snapshot = useLiveQuery(() => db.snapshots.get('before-import'), []);
   const panelRef = useRef<HTMLDivElement>(null);
-  // Bring the choice panel into view right after a file is picked (it sits below the fold on phones).
+  const msgRef = useRef<HTMLParagraphElement>(null);
+  // Bring the choice panel / result message into view (they sit below the fold on phones).
   useEffect(() => { if (pending) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [pending]);
+  useEffect(() => { if (msg) msgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [msg]);
 
   // Step 1: read and check the file, then let the person choose how to import it.
   const pick = async (file: File) => {
@@ -200,7 +202,7 @@ function BackupSection() {
           فایل آماده است. <button onClick={async () => done(await saveFile(retry.name, retry.content, retry.mime), retry)}>ذخیره / ارسال فایل</button>
         </p>
       )}
-      {msg && <p className="msg">{msg}</p>}
+      {msg && <p className="msg" ref={msgRef}>{msg}</p>}
     </Card>
   );
 }
@@ -268,6 +270,7 @@ export function Settings() {
       <FinanceSettings />
       <CommitmentEditor />
       <DimensionEditor />
+      <p className="muted small-note app-version">نسخهٔ برنامه: {__APP_BUILD__}</p>
     </div>
   );
 }

@@ -49,8 +49,12 @@ self.addEventListener('fetch', (e) => {
 `;
 
 // base './' so the build works from file://, the Electron app:// scheme and any sub-folder (e.g. GitHub Pages).
+// Build stamp shown in Settings («نسخهٔ برنامه»), so it's easy to see which version a phone is running.
+const BUILD = new Date().toISOString().slice(0, 16).replace('T', ' ');
+
 export default defineConfig({
   base: './',
+  define: { __APP_BUILD__: JSON.stringify(BUILD) },
   plugins: [react(), offlineServiceWorker()],
   test: { environment: 'node' },
 } as any);
