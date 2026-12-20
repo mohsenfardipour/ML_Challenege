@@ -9,6 +9,8 @@ import type { Installment } from '../../finance/types';
 import { todayISO } from '../../lib/dates';
 import { fmtJalali, num } from '../../lib/format';
 import { Toman, daysLabel, useFinance } from './common';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { daysSince } from '../../finance/importer';
 
 export async function markPaid(inst: Installment, paid: boolean) {
   await db.transaction('rw', db.finLoans, db.finInstallments, async () => {
@@ -19,6 +21,21 @@ export async function markPaid(inst: Installment, paid: boolean) {
     await db.finLoans.put(r.loan);
     await db.finInstallments.put(r.inst);
   });
+}
+
+/** «Last statement upload: X days ago»; the upload button stands out after 7 days. */
+function DataStatus() {
+  const s = useLiveQuery(() => db.finSettings.get('main'), []);
+  const d = daysSince(s?.lastImportAt ?? null);
+  const stale = d === null || d > 7;
+  return (
+    <Card className={stale ? 'data-status stale' : 'data-status'}>
+      <div className="row-between">
+        <span>{d === null ? 'هنوز صورت‌حسابی آپلود نشده.' : `آخرین آپلود صورت‌حساب: ${d === 0 ? 'امروز' : `${num(d)} روز پیش`}`}</span>
+        <button className={stale ? 'small' : 'ghost small'} onClick={() => go('finance/import')}>آپلود صورت‌حساب</button>
+      </div>
+    </Card>
+  );
 }
 
 export function FinanceDashboard() {
@@ -48,6 +65,7 @@ export function FinanceDashboard() {
 
   return (
     <>
+      <DataStatus />
       <Card className="networth">
         <div className="nw-label">ارزش خالص</div>
         <div className="nw-value"><Toman v={nw.netWorth} /></div>

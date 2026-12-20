@@ -112,7 +112,9 @@ describe('database upgrade v1 -> latest (installed PWA after an update)', () => 
 
     const upgraded = new KimiagarDB('upgrade-test');
     await upgraded.open();
-    expect(upgraded.verno).toBe(3);
+    expect(upgraded.verno).toBe(4);
+    expect(await upgraded.finCategories.count()).toBeGreaterThan(10);      // v4: default categories
+    expect(await upgraded.finRules.where('source').equals('seed').count()).toBeGreaterThan(5);
     expect((await upgraded.finPrices.toArray()).length).toBeGreaterThan(0); // finance price table added
     expect((await upgraded.settings.get('main'))?.name).toBe('قبل از ارتقا');
     expect((await upgraded.days.get('2026-12-05'))?.intention).toBe('روز قبلی');

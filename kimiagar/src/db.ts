@@ -4,8 +4,10 @@ import { DEFAULT_COMMITMENTS, DEFAULT_DIMENSIONS, DEFAULT_SETTINGS, emptyAction 
 import { buildRules } from './lib/rules';
 import { suggestDayNumber } from './lib/logic';
 import type { ISODate } from './lib/dates';
-import type { FinAsset, FinPrice, Installment, Loan, NetWorthSnapshot } from './finance/types';
-import { DEFAULT_PRICES } from './finance/types';
+import type { Category, CategoryRule, ColumnMapping, FinAccount, FinAsset, FinPrice, FinSettings, ImportBatch, Installment, Loan, NetWorthSnapshot, Transaction } from './finance/types';
+import { DEFAULT_CATEGORIES, DEFAULT_PRICES, SEED_RULES } from './finance/types';
+
+export const DEFAULT_FIN_SETTINGS: FinSettings = { id: 'main', ownerNames: [], lastImportAt: null, lastWeeklyReviewAt: null, updatedAt: 0 };
 
 export class KimiagarDB extends Dexie {
   settings!: Table<Settings, string>;
@@ -23,6 +25,14 @@ export class KimiagarDB extends Dexie {
   finLoans!: Table<Loan, string>;
   finInstallments!: Table<Installment, string>;
   finSnapshots!: Table<NetWorthSnapshot, string>;
+  // v4: bank statements
+  finAccounts!: Table<FinAccount, string>;
+  finTransactions!: Table<Transaction, string>;
+  finCategories!: Table<Category, string>;
+  finRules!: Table<CategoryRule, string>;
+  finImports!: Table<ImportBatch, string>;
+  finMappings!: Table<ColumnMapping, string>;
+  finSettings!: Table<FinSettings, string>;
 
   constructor(name = 'kimiagar') {
     super(name);
@@ -45,11 +55,28 @@ export class KimiagarDB extends Dexie {
       finInstallments: 'id, loanId, dueISO',
       finSnapshots: 'id, monthJalali',
     }).upgrade((tx) => tx.table('finPrices').bulkPut(DEFAULT_PRICES));
+    // v4: statement import (transactions, categories, rules). Default categories/rules/settings are added.
+    this.version(4).stores({
+      finAccounts: 'id',
+      finTransactions: 'id, accountId, dateISO, categoryId, importBatchId',
+      finCategories: 'id, order',
+      finRules: 'id, source',
+      finImports: 'id, importedAt',
+      finMappings: 'id',
+      finSettings: 'id',
+    }).upgrade(async (tx) => {
+      await tx.table('finCategories').bulkPut(DEFAULT_CATEGORIES);
+      await tx.table('finRules').bulkPut(SEED_RULES);
+      await tx.table('finSettings').put(DEFAULT_FIN_SETTINGS);
+    });
     this.on('populate', (tx) => {
       tx.table('settings').add(DEFAULT_SETTINGS);
       tx.table('commitmentDefs').bulkAdd(DEFAULT_COMMITMENTS);
       tx.table('dimensions').bulkAdd(DEFAULT_DIMENSIONS);
       tx.table('finPrices').bulkAdd(DEFAULT_PRICES);
+      tx.table('finCategories').bulkAdd(DEFAULT_CATEGORIES);
+      tx.table('finRules').bulkAdd(SEED_RULES);
+      tx.table('finSettings').add(DEFAULT_FIN_SETTINGS);
     });
   }
 }
@@ -57,12 +84,16 @@ export class KimiagarDB extends Dexie {
 export const db = new KimiagarDB();
 
 export const CORE_TABLES = ['settings', 'commitmentDefs', 'days', 'starExercises', 'experiences', 'dimensions', 'dimRatings'] as const;
-export const FIN_TABLES = ['finAssets', 'finPrices', 'finLoans', 'finInstallments', 'finSnapshots'] as const;
+export const FIN_TABLES = [
+  'finAssets', 'finPrices', 'finLoans', 'finInstallments', 'finSnapshots',
+  'finAccounts', 'finTransactions', 'finCategories', 'finRules', 'finImports', 'finMappings', 'finSettings',
+] as const;
 /** Everything that goes into a backup file. */
 export const TABLES = [...CORE_TABLES, ...FIN_TABLES] as const;
 /** Primary key of each finance table (for merging). */
 export const FIN_KEYS: Record<(typeof FIN_TABLES)[number], string> = {
   finAssets: 'id', finPrices: 'key', finLoans: 'id', finInstallments: 'id', finSnapshots: 'id',
+  finAccounts: 'id', finTransactions: 'id', finCategories: 'id', finRules: 'id', finImports: 'id', finMappings: 'id', finSettings: 'id',
 };
 
 export function uid(): string {

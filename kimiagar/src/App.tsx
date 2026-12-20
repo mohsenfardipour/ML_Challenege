@@ -37,7 +37,7 @@ export function App() {
     case 'experiences': body = <Growth tab="experiences" />; break;
     case 'balance': body = <Growth tab="balance" />; break;
     case 'growth': body = <Growth tab={lastGrowthTab()} />; break;
-    case 'finance': body = <Finance view={arg} />; break;
+    case 'finance': body = <Finance key={`${arg ?? ''}-${arg2 ?? ''}`} view={arg} sub={arg2} />; break;
     case 'settings': body = <Settings />; break;
     default: body = <Today />;
   }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, uid } from '../db';
+import { db, DEFAULT_FIN_SETTINGS, uid } from '../db';
+import { recategorizeAll } from '../finance/importer';
 import { patchSettings, useAllDays, useDims, useSettings } from '../hooks';
 import { Card, IntInput, JalaliDateInput, Segmented } from '../components/ui';
 import { exportAll, importBackup, undoLastImport, validateBackup, type BackupFile, type ImportMode } from '../lib/backup';
@@ -204,6 +205,43 @@ function BackupSection() {
   );
 }
 
+function FinanceSettings() {
+  const fs = useLiveQuery(() => db.finSettings.get('main'), []);
+  const rules = useLiveQuery(() => db.finRules.where('source').equals('learned').toArray(), []) ?? [];
+  const cats = useLiveQuery(() => db.finCategories.toArray(), []) ?? [];
+  const [names, setNames] = useState<string | null>(null);
+  const [msg, setMsg] = useState('');
+  const text = names ?? (fs?.ownerNames ?? []).join('\n');
+  const saveNames = async () => {
+    const ownerNames = text.split('\n').map((x) => x.trim()).filter(Boolean);
+    const cur = (await db.finSettings.get('main')) ?? DEFAULT_FIN_SETTINGS;
+    await db.finSettings.put({ ...cur, ownerNames, updatedAt: Date.now() });
+    const n = await recategorizeAll();
+    setNames(null); setMsg(`ذخیره شد؛ ${num(n)} تراکنش دوباره دسته‌بندی شد.`);
+  };
+  return (
+    <Card>
+      <h2>مالی</h2>
+      <label className="field-block"><b>نام صاحب حساب‌ها</b>
+        <span className="muted small-note"> (هر خط یک نام؛ برای تشخیص انتقال بین حساب‌های خودتان. از صورت‌حساب سامان خودکار برداشته می‌شود و فقط روی همین دستگاه می‌ماند.)</span>
+        <textarea rows={2} value={text} onChange={(e) => setNames(e.target.value)} />
+      </label>
+      {names !== null && <button className="small" onClick={saveNames}>ذخیره</button>}
+      <h3>قانون‌های یادگرفته ({num(rules.length)})</h3>
+      {!rules.length && <p className="muted small-note">وقتی دستهٔ یک تراکنش را عوض کنید و «قانون بساز» را بزنید، اینجا می‌آید.</p>}
+      <ul className="simple-list">
+        {rules.sort((a, b) => b.updatedAt - a.updatedAt).map((r) => (
+          <li key={r.id}>
+            <span>«{r.pattern}» ← {cats.find((c) => c.id === r.categoryId)?.name ?? r.categoryId}</span>
+            <button className="ghost small" onClick={async () => { await db.finRules.delete(r.id); const n = await recategorizeAll(); setMsg(`حذف شد؛ ${num(n)} تراکنش دوباره دسته‌بندی شد.`); }}>حذف</button>
+          </li>
+        ))}
+      </ul>
+      {msg && <p className="msg">{msg}</p>}
+    </Card>
+  );
+}
+
 export function Settings() {
   const s = useSettings();
   return (
@@ -227,6 +265,7 @@ export function Settings() {
         </div>
       </Card>
       <BackupSection />
+      <FinanceSettings />
       <CommitmentEditor />
       <DimensionEditor />
     </div>

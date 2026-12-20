@@ -17,6 +17,7 @@
   "dependencies": {
     "dexie": "4.0.10",
     "dexie-react-hooks": "1.1.7",
+    "fflate": "0.8.2",
     "jalaali-js": "1.2.7",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -26,6 +27,7 @@
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@vitejs/plugin-react": "4.3.4",
+    "@xmldom/xmldom": "0.8.10",
     "electron": "33.2.1",
     "electron-builder": "25.1.8",
     "fake-indexeddb": "6.0.0",
@@ -36,9 +38,21 @@
   "build": {
     "appId": "local.kimiagar.app",
     "productName": "Kimiagar",
-    "files": ["dist/**/*", "electron/**/*"],
-    "directories": { "output": "release" },
-    "win": { "target": "nsis", "signAndEditExecutable": false },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "کیمیاگر" }
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "کیمیاگر"
+    }
   }
 }

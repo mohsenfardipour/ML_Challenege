@@ -99,9 +99,9 @@ function AssetForm({ initial, prices, onClose }: { initial: FinAsset; prices: Fi
   );
 }
 
-export function AssetsPage() {
+export function AssetsPage({ startNew = false }: { startNew?: boolean }) {
   const f = useFinance();
-  const [editing, setEditing] = useState<FinAsset | null>(null);
+  const [editing, setEditing] = useState<FinAsset | null>(() => (startNew ? blank() : null));
   if (!f.ready) return <p className="muted">در حال بارگذاری…</p>;
   const pm = priceMap(f.prices);
   const nw = netWorth(f.assets, f.loans, f.installments, f.prices, todayISO());

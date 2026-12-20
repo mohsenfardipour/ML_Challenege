@@ -1,17 +1,38 @@
-// «مالی» tab: dashboard first; other screens through a horizontal chip row.
+// «مالی» tab: dashboard first; other screens through a horizontal chip row; «+» for quick actions.
+import { useState } from 'react';
 import { go } from '../../hooks';
+import { Icon } from '../../components/icons';
 import { FinanceDashboard } from './Dashboard';
 import { AssetsPage } from './Assets';
 import { LoansPage } from './Loans';
+import { TransactionsPage } from './Transactions';
+import { ImportPage } from './Import';
 
 const VIEWS = [
   { id: 'dashboard', label: 'داشبورد' },
+  { id: 'transactions', label: 'تراکنش‌ها' },
   { id: 'assets', label: 'دارایی‌ها' },
   { id: 'loans', label: 'وام‌ها' },
 ] as const;
 
-export function Finance({ view }: { view?: string }) {
-  const v = VIEWS.some((x) => x.id === view) ? view! : 'dashboard';
+function Fab() {
+  const [open, setOpen] = useState(false);
+  const act = (path: string) => { setOpen(false); go(path); };
+  return (
+    <div className={`fab ${open ? 'open' : ''}`}>
+      {open && (
+        <div className="fab-menu" role="menu">
+          <button role="menuitem" onClick={() => act('finance/import')}>آپلود صورت‌حساب</button>
+          <button role="menuitem" onClick={() => act('finance/assets/new')}>دارایی جدید</button>
+        </div>
+      )}
+      <button className="fab-btn" aria-label={open ? 'بستن منو' : 'افزودن سریع'} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="plus" size={26} /></button>
+    </div>
+  );
+}
+
+export function Finance({ view, sub }: { view?: string; sub?: string }) {
+  const v = view === 'import' ? 'import' : VIEWS.some((x) => x.id === view) ? view! : 'dashboard';
   return (
     <div className="page finance">
       <h1>مالی</h1>
@@ -22,8 +43,11 @@ export function Finance({ view }: { view?: string }) {
         ))}
       </nav>
       {v === 'dashboard' && <FinanceDashboard />}
-      {v === 'assets' && <AssetsPage />}
+      {v === 'transactions' && <TransactionsPage />}
+      {v === 'assets' && <AssetsPage startNew={sub === 'new'} />}
       {v === 'loans' && <LoansPage />}
+      {v === 'import' && <ImportPage />}
+      {v !== 'import' && <Fab />}
     </div>
   );
 }
