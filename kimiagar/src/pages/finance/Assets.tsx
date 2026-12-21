@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card } from '../../components/ui';
 import { db, uid } from '../../db';
-import { assetValue, netWorth, priceMap, unitPrice } from '../../finance/calc';
+import { assetValue, netWorth, priceMap, receivableValue, unitPrice } from '../../finance/calc';
 import { toman, tomanShort } from '../../finance/money';
 import { ASSET_GROUPS, type AssetGroup, type FinAsset, type FinPrice } from '../../finance/types';
 import { todayISO } from '../../lib/dates';
@@ -118,14 +118,22 @@ export function AssetsPage({ startNew = false }: { startNew?: boolean }) {
       </Card>
 
       {groups.map((g) => {
-        const items = f.assets.filter((a) => a.group === g).sort((a, b) => assetValue(b, pm) - assetValue(a, pm));
+        const val = (a: FinAsset) => receivableValue(a, f.loans, f.installments, todayISO()) ?? assetValue(a, pm);
+        const items = f.assets.filter((a) => a.group === g).sort((a, b) => val(b) - val(a));
         return (
           <Card key={g}>
             <div className="row-between"><h2>{ASSET_GROUPS[g]}</h2><b>{tomanShort(nw.byGroup[g] ?? 0)}</b></div>
             <ul className="asset-list">
               {items.map((a) => (
                 <li key={a.id}>
-                  {editing?.id === a.id ? (
+                  {a.linkedLoanId ? (
+                    <div className="asset-row static">
+                      <span className="ar-name"><b>{a.name}</b><small className="muted">{a.location} · برابر ماندهٔ وام</small>
+                        <label className="check"><input type="checkbox" checked={!!a.doubtful} onChange={(e) => db.finAssets.put({ ...a, doubtful: e.target.checked, updatedAt: Date.now() })} /> احتمال وصول کم (از ارزش خالص حذف شود)</label>
+                      </span>
+                      <Toman v={val(a)} />
+                    </div>
+                  ) : editing?.id === a.id ? (
                     <AssetForm initial={a} prices={f.prices} onClose={() => setEditing(null)} />
                   ) : (
                     <button className="asset-row" onClick={() => setEditing(a)}>
@@ -136,7 +144,7 @@ export function AssetsPage({ startNew = false }: { startNew?: boolean }) {
                             a.valueMode === 'price' ? `× ${toman(unitPrice(a, pm))}` : ''].filter(Boolean).join(' · ')}
                         </small>
                       </span>
-                      <Toman v={assetValue(a, pm)} />
+                      <Toman v={val(a)} />
                     </button>
                   )}
                 </li>

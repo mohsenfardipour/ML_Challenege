@@ -429,3 +429,25 @@ button.danger { color: var(--bad); border-color: var(--bad); }
   background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: .5rem .8rem; margin: .5rem 0; font-size: .9rem; }
 .update-bar button { background: var(--accent-ink); color: var(--accent); border-color: var(--accent-ink); }
 .app-version { text-align: center; direction: ltr; margin: 1.2rem 0; }
+
+/* ---------- loan wizard ---------- */
+.wizard h2 { margin-top: .4rem; }
+.wz-progress { display: grid; grid-template-columns: auto 1fr; gap: .6rem; align-items: center; font-size: .8rem; color: var(--muted); }
+.wz-bar { height: 6px; background: var(--line-soft); border-radius: 99px; overflow: hidden; display: block; }
+.wz-bar i { display: block; height: 100%; background: var(--accent); }
+.choice-list { display: flex; flex-direction: column; gap: .45rem; margin: .4rem 0; }
+.choice-list button { background: var(--field); color: var(--ink); border: 1.5px solid var(--line); text-align: right; font-weight: 400; padding: .65rem .9rem; }
+.choice-list button.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.chips.wrap { margin: .5rem 0; }
+.chip.on { background: var(--accent); color: var(--accent-ink); }
+.summary-list { list-style: none; padding: 0; margin: .4rem 0; }
+.summary-list li { display: flex; justify-content: space-between; gap: .6rem; padding: .35rem 0; border-bottom: 1px solid var(--line-soft); font-size: .9rem; }
+.summary-list li span { color: var(--muted); }
+.sched { list-style: none; padding: 0; margin: 0; }
+.sched li { display: grid; grid-template-columns: 4.2rem 1fr; gap: .35rem .5rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--line-soft); }
+.sched li input.money { grid-column: 2; }
+.sched .jdate { flex-wrap: wrap; }
+.wz-nav { position: sticky; bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom)); background: var(--card); padding: .5rem 0; margin-bottom: 0; }
+.for-other { color: var(--accent); font-size: .82rem; }
+.recv { grid-column: 1 / -1; font-size: .82rem; }
+.asset-row.static { cursor: default; }

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Card } from '../../components/ui';
 import { go } from '../../hooks';
 import { db } from '../../db';
-import { daysFrom, loanStatus, netWorth, setInstallmentPaid, upcomingInstallments } from '../../finance/calc';
+import { daysFrom, forOthers, loanStatus, netWorth, setInstallmentPaid, upcomingInstallments } from '../../finance/calc';
 import { pct, tomanShort } from '../../finance/money';
 import { ASSET_GROUPS } from '../../finance/types';
 import type { Installment } from '../../finance/types';
@@ -74,6 +74,9 @@ export function FinanceDashboard() {
           <div><span className="muted">بدهی‌ها</span><b>{tomanShort(nw.totalDebts)}</b></div>
           <div><span className="muted">بدهی به دارایی</span><b>{pct(nw.debtRatio)}</b></div>
         </div>
+        {(() => { const o = forOthers(f.loans, f.installments, today); return o.count > 0 && (
+          <p className="small-note for-other">بدهی‌هایی که برای دیگران گرفته‌اید: <b>{tomanShort(o.debt)}</b>{o.overdueReceivable > 0 && <> · طلب معوق: <b>{tomanShort(o.overdueReceivable)}</b></>}</p>
+        ); })()}
         {nw.estimatedDebts > 0 && (
           <p className="muted small-note">{tomanShort(nw.estimatedDebts)} از بدهی‌ها «تخمینی» است (مانده‌ی چند وام هنوز وارد نشده). <a href="#/finance/loans">تکمیل در وام‌ها</a></p>
         )}

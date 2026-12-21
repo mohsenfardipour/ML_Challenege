@@ -84,3 +84,43 @@ describe('short amounts', async () => {
     expect(pct(0.2824)).toBe('۲۸٫۲٪');
   });
 });
+
+describe('new loans (phase 6)', async () => {
+  const { installmentPayment, buildSchedule, receivableValue, forOthers } = await import('./calc');
+  const { isoToJalali, jalaliToISO, monthLength } = await import('../lib/dates');
+  const dates = { toJalali: isoToJalali, fromJalali: jalaliToISO, monthLen: monthLength };
+  it('equal installment from annual rate (standard annuity formula)', () => {
+    expect(Math.round(installmentPayment(12_000_000, 0, 12))).toBe(1_000_000);
+    // 100M, 23% yearly, 36 months ≈ 3,870,9xx
+    expect(Math.round(installmentPayment(100_000_000, 23, 36))).toBeGreaterThan(3_870_000);
+    expect(Math.round(installmentPayment(100_000_000, 23, 36))).toBeLessThan(3_872_000);
+    // qardh-al-hasaneh fee 4%
+    expect(Math.round(installmentPayment(49_000_000, 4, 24))).toBe(2_127_821); // checked independently
+  });
+  it('schedule: monthly on the same Jalali day, clamped to month length; last amount editable', () => {
+    const s = buildSchedule({ loanId: 'L', firstDueISO: jalaliToISO(1405, 6, 31)!, startNumber: 3, count: 4, amount: 100, lastAmount: 90, intervalMonths: 1 }, dates, 0);
+    expect(s.map((i) => i.number)).toEqual([3, 4, 5, 6]);
+    expect(s.map((i) => { const j = isoToJalali(i.dueISO); return `${j.jm}/${j.jd}`; })).toEqual(['6/31', '7/30', '8/30', '9/30']);
+    expect(s.map((i) => i.amount)).toEqual([100, 100, 100, 90]);
+    expect(new Set(s.map((i) => i.id)).size).toBe(4);
+    // year rollover
+    const y = buildSchedule({ loanId: 'Y', firstDueISO: jalaliToISO(1405, 11, 10)!, startNumber: 1, count: 3, amount: 1, intervalMonths: 1 }, dates, 0);
+    expect(y.map((i) => isoToJalali(i.dueISO))).toEqual([{ jy: 1405, jm: 11, jd: 10 }, { jy: 1405, jm: 12, jd: 10 }, { jy: 1406, jm: 1, jd: 10 }]);
+  });
+  it('a loan for someone else leaves net worth unchanged (debt + equal receivable); doubtful removes the receivable', () => {
+    const l = loan({ id: 'O', remaining: 30_000_000, beneficiary: 'other', beneficiaryName: 'علی' });
+    const recv = asset({ group: 'receivable', linkedLoanId: 'O' });
+    const before = netWorth([asset({ value: 100_000_000 })], [], [], prices, '2026-12-20').netWorth;
+    const after = netWorth([asset({ value: 100_000_000 }), recv], [l], [], prices, '2026-12-20');
+    expect(after.netWorth).toBe(before);
+    expect(after.totalDebts).toBe(30_000_000);
+    expect(receivableValue({ ...recv, doubtful: true }, [l], [], '2026-12-20')).toBe(0);
+    expect(netWorth([asset({ value: 100_000_000 }), { ...recv, doubtful: true }], [l], [], prices, '2026-12-20').netWorth).toBe(70_000_000);
+  });
+  it('for-others summary: debt and unpaid-back installments that are due', () => {
+    const l = loan({ id: 'O', remaining: 3_000, beneficiary: 'other' });
+    const ins = [inst(1, '2026-12-10', 1000, true, 'O'), inst(2, '2026-12-20', 1000, false, 'O'), { ...inst(3, '2027-01-20', 1000, false, 'O') }];
+    ins[0].receivedFromBeneficiary = true;
+    expect(forOthers([l], ins, '2026-12-20')).toEqual({ debt: 3_000, overdueReceivable: 1000, count: 1 });
+  });
+});

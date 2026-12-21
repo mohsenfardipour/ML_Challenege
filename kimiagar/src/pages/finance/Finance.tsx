@@ -7,6 +7,7 @@ import { AssetsPage } from './Assets';
 import { LoansPage } from './Loans';
 import { TransactionsPage } from './Transactions';
 import { ImportPage } from './Import';
+import { LoanWizard } from './LoanWizard';
 
 const VIEWS = [
   { id: 'dashboard', label: 'داشبورد' },
@@ -23,6 +24,7 @@ function Fab() {
       {open && (
         <div className="fab-menu" role="menu">
           <button role="menuitem" onClick={() => act('finance/import')}>آپلود صورت‌حساب</button>
+          <button role="menuitem" onClick={() => act('finance/loans/new')}>وام جدید</button>
           <button role="menuitem" onClick={() => act('finance/assets/new')}>دارایی جدید</button>
         </div>
       )}
@@ -45,9 +47,9 @@ export function Finance({ view, sub }: { view?: string; sub?: string }) {
       {v === 'dashboard' && <FinanceDashboard />}
       {v === 'transactions' && <TransactionsPage />}
       {v === 'assets' && <AssetsPage startNew={sub === 'new'} />}
-      {v === 'loans' && <LoansPage />}
+      {v === 'loans' && (sub === 'new' ? <LoanWizard /> : <LoansPage />)}
       {v === 'import' && <ImportPage />}
-      {v !== 'import' && <Fab />}
+      {v !== 'import' && !(v === 'loans' && sub === 'new') && <Fab />}
     </div>
   );
 }

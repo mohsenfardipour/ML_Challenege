@@ -3,16 +3,26 @@ import { Card, IntInput, JalaliDateInput } from '../../components/ui';
 import { db } from '../../db';
 import { daysFrom, loanStatus } from '../../finance/calc';
 import { tomanShort } from '../../finance/money';
-import { LOAN_KINDS, type Loan } from '../../finance/types';
+import { LOAN_KINDS, type Installment, type Loan } from '../../finance/types';
 import { todayISO } from '../../lib/dates';
 import { fmtJalali, num } from '../../lib/format';
 import { MoneyInput, Toman, daysLabel, useFinance } from './common';
 import { markPaid } from './Dashboard';
+import { go } from '../../hooks';
 
 function LoanEditor({ loan, onClose }: { loan: Loan; onClose: () => void }) {
   const [l, setL] = useState(loan);
   const set = (p: Partial<Loan>) => setL((x) => ({ ...x, ...p }));
   const save = async () => { await db.finLoans.put({ ...l, updatedAt: Date.now() }); onClose(); };
+  const del = async () => {
+    if (!confirm(`«${l.name}» و همهٔ اقساطش حذف شود؟`)) return;
+    await db.transaction('rw', db.finLoans, db.finInstallments, db.finAssets, async () => {
+      await db.finInstallments.where('loanId').equals(l.id).delete();
+      await db.finAssets.filter((a) => a.linkedLoanId === l.id).delete();
+      await db.finLoans.delete(l.id);
+    });
+    onClose();
+  };
   return (
     <div className="fin-form">
       <div className="form-2">
@@ -34,7 +44,7 @@ function LoanEditor({ loan, onClose }: { loan: Loan; onClose: () => void }) {
       </label>
       <label className="field-block"><b>وثیقه</b><input value={l.collateralNote} onChange={(e) => set({ collateralNote: e.target.value })} /></label>
       <label className="field-block"><b>یادداشت</b><input value={l.note} onChange={(e) => set({ note: e.target.value })} /></label>
-      <div className="actions-row"><button onClick={save}>ذخیره</button><button className="ghost" onClick={onClose}>انصراف</button></div>
+      <div className="actions-row"><button onClick={save}>ذخیره</button><button className="ghost" onClick={onClose}>انصراف</button><button className="ghost danger" onClick={del}>حذف وام</button></div>
     </div>
   );
 }
@@ -49,11 +59,19 @@ export function LoansPage() {
     .sort((a, b) => (a.s.next?.dueISO ?? '9999').localeCompare(b.s.next?.dueISO ?? '9999'));
   const total = rows.reduce((s, r) => s + r.s.debt, 0);
 
-  if (!rows.length) return <Card><p className="muted">هنوز وامی ثبت نشده.</p></Card>;
+  if (!rows.length) return <Card><p className="muted">هنوز وامی ثبت نشده.</p><button onClick={() => go('finance/loans/new')}>+ وام جدید</button></Card>;
+
+  const toggleReceived = async (i: Installment, v: boolean) =>
+    db.finInstallments.put({ ...i, receivedFromBeneficiary: v, receivedAtISO: v ? today : null, updatedAt: Date.now() });
 
   return (
     <>
-      <Card><span className="muted">جمع بدهی‌ها</span><div className="big-num"><Toman v={total} /></div></Card>
+      <Card>
+        <div className="row-between">
+          <div><span className="muted">جمع بدهی‌ها</span><div className="big-num"><Toman v={total} /></div></div>
+          <button onClick={() => go('finance/loans/new')}>+ وام جدید</button>
+        </div>
+      </Card>
       {rows.map(({ l, s }) => {
         const insts = f.installments.filter((i) => i.loanId === l.id).sort((a, b) => a.number - b.number);
         const progress = l.totalCount ? Math.min(1, l.paidCount / l.totalCount) : null;
@@ -63,6 +81,7 @@ export function LoansPage() {
               <div>
                 <h2>{l.name}</h2>
                 <small className="muted">{[l.lender, LOAN_KINDS[l.kind]].filter(Boolean).join(' · ')}</small>
+                {l.beneficiary === 'other' && <div className="for-other">برای {l.beneficiaryName}</div>}
               </div>
               <div className="loan-debt">
                 <Toman v={s.debt} />
@@ -103,6 +122,9 @@ export function LoansPage() {
                       </label>
                       <span>{fmtJalali(i.dueISO)}</span>
                       <Toman v={i.amount} />
+                      {l.beneficiary === 'other' && (
+                        <label className="check recv"><input type="checkbox" checked={!!i.receivedFromBeneficiary} onChange={(e) => toggleReceived(i, e.target.checked)} /> دریافت از {l.beneficiaryName}</label>
+                      )}
                       {i.note && <small className="muted">{i.note}</small>}
                     </li>
                   );

@@ -17,6 +17,10 @@ export interface FinAsset {
   accountId: string | null;    // bank balance assets: updated from statements (phase 2)
   note: string;
   updatedAt: number;
+  /** «طلب از اشخاص» for a loan taken for someone else: value follows that loan's remaining balance. */
+  linkedLoanId?: string | null;
+  /** «احتمال وصول کم»: counted as 0 in net worth (conservative). */
+  doubtful?: boolean;
 }
 
 /** Shared price table (gold per gram 24k, EUR, USD, …). */
@@ -45,6 +49,12 @@ export interface Loan {
   collateralAssetId: string | null;
   note: string;
   updatedAt: number;
+  /** Loan taken in my name but used by someone else (phase 6). Missing = 'self'. */
+  beneficiary?: 'self' | 'other';
+  beneficiaryName?: string;
+  repaymentPlan?: 'same' | 'custom' | 'lumpsum' | 'unknown';
+  interestRate?: number | null;      // annual %, when the installment was calculated from it
+  latePenaltyRate?: number | null;   // % (optional)
 }
 
 export interface Installment {
@@ -57,6 +67,9 @@ export interface Installment {
   paidAtISO: string | null;
   note: string;
   updatedAt: number;
+  /** Loans for someone else: did that person pay me this installment? */
+  receivedFromBeneficiary?: boolean;
+  receivedAtISO?: string | null;
 }
 
 export interface NetWorthSnapshot {
@@ -82,6 +95,8 @@ export const ASSET_GROUPS: Record<AssetGroup, string> = {
   receivable: 'طلب از اشخاص',
   other: 'سایر',
 };
+
+export const LENDER_SUGGESTIONS = ['کاریزما', 'بانک ملی', 'بانک پاسارگاد', 'بانک گردشگری', 'بانک رسالت', 'برآیند', 'بانک سامان', 'بانک ملت', 'بانک تجارت', 'بانک صادرات'];
 
 export const LOAN_KINDS: Record<LoanKind, string> = {
   bank: 'تسهیلات بانکی',

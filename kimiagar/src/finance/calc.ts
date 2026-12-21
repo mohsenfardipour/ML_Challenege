@@ -52,7 +52,7 @@ export function netWorth(assets: FinAsset[], loans: Loan[], installments: Instal
   const byGroup: Record<string, number> = {};
   let totalAssets = 0;
   for (const a of assets) {
-    const v = assetValue(a, pm);
+    const v = receivableValue(a, loans, installments, todayISO) ?? assetValue(a, pm);
     totalAssets += v;
     byGroup[a.group] = (byGroup[a.group] ?? 0) + v;
   }
@@ -95,4 +95,67 @@ export function setInstallmentPaid(loan: Loan, inst: Installment, paid: boolean,
 /** Days from today to an ISO date (negative = past). */
 export function daysFrom(todayISO: string, iso: string): number {
   return Math.round((Date.parse(iso) - Date.parse(todayISO)) / DAY);
+}
+
+// ---------- Phase 6: new loans, receivables ----------
+
+/**
+ * Value of a «طلب از اشخاص» linked to a loan taken for someone else: equal to that loan's remaining debt
+ * (so net worth is unchanged), or 0 when marked «احتمال وصول کم». null if the asset isn't such a receivable.
+ */
+export function receivableValue(a: FinAsset, loans: Loan[], installments: Installment[], todayISO: string): number | null {
+  if (!a.linkedLoanId) return null;
+  const loan = loans.find((l) => l.id === a.linkedLoanId);
+  if (!loan || a.doubtful) return 0;
+  return loanStatus(loan, installments, todayISO).debt;
+}
+
+/** Equal-installment payment: P·r / (1 − (1+r)^−n), r = annual% / 12. Rate 0 → P / n. */
+export function installmentPayment(principal: number, annualRatePct: number, count: number): number {
+  if (count <= 0) return 0;
+  const r = annualRatePct / 100 / 12;
+  if (r === 0) return principal / count;
+  return (principal * r) / (1 - Math.pow(1 + r, -count));
+}
+
+/** ISO date + n Jalali months, keeping the day of month (clamped to the month length, e.g. 31 → 30). */
+export function addJalaliMonths(iso: string, n: number, toJalali: (iso: string) => { jy: number; jm: number; jd: number },
+  fromJalali: (y: number, m: number, d: number) => string | null, monthLen: (y: number, m: number) => number, day?: number): string {
+  const j = toJalali(iso);
+  const idx = j.jy * 12 + (j.jm - 1) + n;
+  const y = Math.floor(idx / 12), m = (idx % 12) + 1;
+  return fromJalali(y, m, Math.min(day ?? j.jd, monthLen(y, m)))!;
+}
+
+export interface ScheduleInput {
+  loanId: string;
+  firstDueISO: string;     // due date of the first REMAINING installment
+  startNumber: number;     // its number (paidCount + 1)
+  count: number;           // how many remaining installments
+  amount: number;          // each installment
+  lastAmount?: number | null;
+  intervalMonths: number;  // 1 = monthly
+}
+
+export function buildSchedule(x: ScheduleInput, dates: { toJalali: Parameters<typeof addJalaliMonths>[2]; fromJalali: Parameters<typeof addJalaliMonths>[3]; monthLen: Parameters<typeof addJalaliMonths>[4] }, now: number): Installment[] {
+  const day = dates.toJalali(x.firstDueISO).jd;
+  return Array.from({ length: Math.max(0, x.count) }, (_, k) => ({
+    id: `${x.loanId}-${x.startNumber + k}`,
+    loanId: x.loanId,
+    number: x.startNumber + k,
+    dueISO: k === 0 ? x.firstDueISO : addJalaliMonths(x.firstDueISO, k * x.intervalMonths, dates.toJalali, dates.fromJalali, dates.monthLen, day),
+    amount: k === x.count - 1 && x.lastAmount ? x.lastAmount : x.amount,
+    paid: false, paidAtISO: null, note: '', updatedAt: now,
+  }));
+}
+
+/** Loans taken for others: total debt and installments due that the person hasn't paid back yet. */
+export function forOthers(loans: Loan[], installments: Installment[], todayISO: string): { debt: number; overdueReceivable: number; count: number } {
+  const theirs = loans.filter((l) => l.beneficiary === 'other');
+  let debt = 0, overdueReceivable = 0;
+  for (const l of theirs) {
+    debt += loanStatus(l, installments, todayISO).debt;
+    overdueReceivable += installments.filter((i) => i.loanId === l.id && i.dueISO <= todayISO && !i.receivedFromBeneficiary).reduce((s, i) => s + i.amount, 0);
+  }
+  return { debt, overdueReceivable, count: theirs.length };
 }
