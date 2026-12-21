@@ -178,8 +178,19 @@ export interface ColumnMapping {
   updatedAt: number;
 }
 
+export interface TelegramSettings {
+  workerUrl: string;         // https://kimiagar-bot.<name>.workers.dev
+  secret: string;            // shared with the Worker's SYNC_SECRET
+  chatId: string;            // from /start
+  enabled: boolean;
+  lastSyncAt: number | null;
+  lastSyncHash: string | null;
+  lastError: string | null;
+}
+
 export interface FinSettings {
   id: 'main';
+  telegram?: TelegramSettings;
   ownerNames: string[];          // account holder name(s) — used to recognise transfers between own accounts
   lastImportAt: number | null;
   lastWeeklyReviewAt: number | null;

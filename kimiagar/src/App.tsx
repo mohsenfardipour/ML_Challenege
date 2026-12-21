@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { UPDATE_EVENT } from './pwa';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from './db';
+import { syncTelegram } from './finance/telegram';
 import { useRoute, useSettings } from './hooks';
 import { setDigitMode } from './lib/format';
 import { requestPersistence } from './db';
@@ -28,6 +31,16 @@ export function App() {
   const settings = useSettings();
   setDigitMode(settings.digits); // before children render
   useEffect(() => { void requestPersistence(); }, []);
+  // Telegram reminders: re-send the installment list (debounced) whenever loans/installments change.
+  const syncKey = useLiveQuery(async () => {
+    const [l, i, s] = await Promise.all([db.finLoans.toArray(), db.finInstallments.toArray(), db.finSettings.get('main')]);
+    return s?.telegram?.enabled ? `${l.map((x) => x.updatedAt).join()}|${i.map((x) => x.updatedAt).join()}|${s.lastImportAt}|${s.telegram.chatId}` : null;
+  }, []);
+  useEffect(() => {
+    if (!syncKey) return;
+    const t = setTimeout(() => { void syncTelegram(); }, 2000);
+    return () => clearTimeout(t);
+  }, [syncKey]);
   const [updateReady, setUpdateReady] = useState(false);
   useEffect(() => {
     const on = () => setUpdateReady(true);

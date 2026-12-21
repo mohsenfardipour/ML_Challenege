@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, DEFAULT_FIN_SETTINGS, uid } from '../db';
 import { recategorizeAll } from '../finance/importer';
+import { DEFAULT_TELEGRAM, generateSecret, saveTelegram, syncTelegram, telegramSetup, telegramTest } from '../finance/telegram';
 import { patchSettings, useAllDays, useDims, useSettings } from '../hooks';
 import { Card, IntInput, JalaliDateInput, Segmented } from '../components/ui';
 import { exportAll, importBackup, undoLastImport, validateBackup, type BackupFile, type ImportMode } from '../lib/backup';
@@ -244,6 +245,61 @@ function FinanceSettings() {
   );
 }
 
+/** Text field that keeps what you type locally (no lost characters) and saves every change in the background. */
+function SavedInput({ value, onSave, ...rest }: { value: string; onSave: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const [text, setText] = useState(value);
+  const [focus, setFocus] = useState(false);
+  useEffect(() => { if (!focus) setText(value); }, [value, focus]);
+  return <input {...rest} value={text} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onChange={(e) => { setText(e.target.value); onSave(e.target.value.trim()); }} />;
+}
+
+function TelegramSettingsCard() {
+  const fs = useLiveQuery(() => db.finSettings.get('main'), []);
+  const t = { ...DEFAULT_TELEGRAM, ...(fs?.telegram ?? {}) };
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const run = async (label: string, f: () => Promise<{ ok: boolean; error?: string }>) => {
+    setBusy(true); setMsg('');
+    const r = await f();
+    setBusy(false);
+    setMsg(r.ok ? `${label}: انجام شد ✓` : `${label}: ${r.error}`);
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(t.secret); setMsg('رمز کپی شد.'); } catch { /* ignore */ } };
+  return (
+    <Card>
+      <h2>یادآور تلگرام</h2>
+      <p className="muted small-note">
+        فقط فهرست اقساط پرداخت‌نشده (نام وام، شماره، مبلغ، سررسید) و تاریخ آخرین آپلود صورت‌حساب به Worker شما فرستاده می‌شود؛
+        هیچ تراکنش، موجودی یا دارایی‌ای فرستاده نمی‌شود. راهنمای راه‌اندازی: فایل telegram-worker/README.fa.md در گیت‌هاب.
+      </p>
+      <label className="field-block"><b>نشانی Worker</b>
+        <SavedInput dir="ltr" value={t.workerUrl} placeholder="https://kimiagar-bot.xxxx.workers.dev" onSave={(workerUrl) => saveTelegram({ workerUrl })} />
+      </label>
+      <label className="field-block"><b>رمز همگام‌سازی (SYNC_SECRET)</b>
+        <div className="row-gap">
+          <SavedInput dir="ltr" value={t.secret} onSave={(secret) => saveTelegram({ secret })} />
+          {!t.secret ? <button className="small" onClick={() => saveTelegram({ secret: generateSecret() })}>ساختن رمز</button>
+            : <button className="ghost small" onClick={copy}>کپی</button>}
+        </div>
+      </label>
+      <div className="actions-row"><button className="ghost small" disabled={busy || !t.workerUrl || !t.secret} onClick={() => run('اتصال بات', telegramSetup)}>اتصال بات</button></div>
+      <label className="field-block"><b>شناسهٔ گفتگو (از /start در بات)</b>
+        <SavedInput dir="ltr" inputMode="numeric" value={t.chatId} onSave={(chatId) => saveTelegram({ chatId })} />
+      </label>
+      <label className="check"><input type="checkbox" checked={t.enabled} onChange={(e) => saveTelegram({ enabled: e.target.checked, lastSyncHash: null })} /> یادآورها روشن باشد (همگام‌سازی خودکار)</label>
+      <div className="actions-row">
+        <button className="small" disabled={busy || !t.chatId} onClick={() => run('همگام‌سازی', () => syncTelegram(true))}>همگام‌سازی الان</button>
+        <button className="ghost small" disabled={busy || !t.chatId} onClick={() => run('پیام آزمایشی', async () => { const s = await syncTelegram(true); return s.ok ? telegramTest() : s; })}>ارسال پیام آزمایشی</button>
+      </div>
+      <p className="muted small-note">
+        {t.lastSyncAt ? `آخرین همگام‌سازی: ${new Date(t.lastSyncAt).toLocaleString('fa-IR')}` : 'هنوز همگام‌سازی نشده.'}
+        {t.lastError && <span className="err"> · خطا: {t.lastError}</span>}
+      </p>
+      {msg && <p className="msg">{msg}</p>}
+    </Card>
+  );
+}
+
 export function Settings() {
   const s = useSettings();
   return (
@@ -268,6 +324,7 @@ export function Settings() {
       </Card>
       <BackupSection />
       <FinanceSettings />
+      <TelegramSettingsCard />
       <CommitmentEditor />
       <DimensionEditor />
       <p className="muted small-note app-version">نسخهٔ برنامه: {__APP_BUILD__}</p>

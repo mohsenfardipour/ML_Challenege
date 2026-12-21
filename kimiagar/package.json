@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "electron": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win nsis"
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "build:telegram": "esbuild src/telegram/worker.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=telegram-worker/worker.js --legal-comments=none"
   },
   "dependencies": {
     "dexie": "4.0.10",
